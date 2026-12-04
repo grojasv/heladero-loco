@@ -2,6 +2,11 @@
 
 All notable changes to Heladero Loco. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.7.2] — 2026-12-04
+### Changed
+- **Link preview in English:** the card (`icons/og.png`) and its `og:description` now say "Build protein ice cream tubs for the Ninja CREAMi, count the macros, rate the mix." The image URL carries `?v=2` so chat apps fetch the new card.
+- Service worker cache `heladero-loco-v10`.
+
 ## [0.7.1] — 2026-12-04
 ### Changed
 - **Intro:** it now plays each time you open the app, not once a day, and only on the tubs screen. It is shorter, about 2 seconds. Tap to skip, as before.
