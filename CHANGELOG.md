@@ -2,6 +2,14 @@
 
 All notable changes to Heladero Loco. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.7.1] — 2026-12-04
+### Changed
+- **Intro:** it now plays each time you open the app, not once a day, and only on the tubs screen. It is shorter, about 2 seconds. Tap to skip, as before.
+
+### Added
+- A link preview card with El Heladero Loco for when you share the app, and an **RV Labs** link next to the version.
+- The README has a new look, with screenshots. The technical notes moved to `docs/DEVELOPMENT.md`.
+
 ## [0.7.0] — 2026-11-13
 ### Added
 - **Intro:** once a day, the lab doors slide open, El Heladero Loco pops up and the name drips in. Tap to skip.
