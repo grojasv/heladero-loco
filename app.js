@@ -2,7 +2,7 @@
 // No build step. Feature screens live in their own files and register themselves on window.HL:
 // HL.routes[name] = { render(arg), tab }, HL.acts[name] = (el, event) => …, HL.tabs.push({ … }).
 window.HL = (() => {
-  const VERSION = '0.7.2'; // keep in sync with CHANGELOG.md
+  const VERSION = '0.7.3'; // keep in sync with CHANGELOG.md
   const LANGS = ['es', 'ca', 'en'];
   const LOCALE = { es: 'es-ES', ca: 'ca-ES', en: 'en-GB' };
   const DEFAULTS = { tubs: 7, freezeHours: 24 };
@@ -324,7 +324,7 @@ window.HL = (() => {
     foot.innerHTML = `<p>${esc(t('disclaimer'))}</p>
       ${standalone ? '' : `<button class="btn small" id="installBtn" type="button">📲 ${esc(t('install'))}</button>
       <p class="install-help" id="installHelp" hidden>${esc(t('installOther'))}</p>`}
-      <p class="ver"><a href="#/changelog">Heladero Loco v${VERSION} · ${esc(t('changelog'))}</a> · <a class="lab" href="https://grojasv.github.io/rvlabs-website/">RV Labs</a></p>`;
+      <p class="ver"><a href="#/changelog">Heladero Loco v${VERSION} · ${esc(t('changelog'))}</a> · <a class="lab" href="https://rvlabs.app/">RV Labs</a></p>`;
     $('installBtn')?.addEventListener('click', async () => {
       if (!installEvent) { $('installHelp').hidden = !$('installHelp').hidden; return; }
       installEvent.prompt();
