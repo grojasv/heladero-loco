@@ -2,7 +2,7 @@
 // and the mascot's small life (eyes that follow a tap, a dance after five quick taps). All optional: nothing
 // here changes data, and everything is skipped with prefers-reduced-motion.
 (() => {
-  const { t, esc, T, store, acts } = HL;
+  const { t, esc, T, acts } = HL;
   const play = (n) => window.Sound?.play(n);
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -11,12 +11,16 @@
     tapClose: { es: 'Toca para seguir', ca: 'Toca per continuar', en: 'Tap to continue' },
   });
 
-  // ---------- intro: the lab doors open, the mascot pops up, the name drips in ----------
+  // ---------- intro: once per app open, hub only, about 2 s ----------
+  // The lab doors open, the mascot pops up, the name drips in. ?intro in the URL forces it.
+  const INTRO_KEY = 'heladero-loco.intro';
   function intro() {
-    const today = new Date().toISOString().slice(0, 10), forced = /[?&]intro\b/.test(location.search);
-    if (!forced && (calm() || store.get('introDay') === today)) return;
-    store.set('introDay', today);
-    const letters = (word, cls, from) => [...word].map((c, i) => `<span class="${cls}" style="animation-delay:${(0.95 + (from + i) * 0.055).toFixed(2)}s">${c}</span>`).join('');
+    const forced = /[?&]intro\b/.test(location.search), hub = /^(#\/?(home)?)?$/.test(location.hash);
+    let seen = false;
+    try { seen = !!sessionStorage.getItem(INTRO_KEY); sessionStorage.setItem(INTRO_KEY, '1'); } catch { seen = true; }
+    try { localStorage.removeItem('heladero.introDay'); } catch { /* old once-a-day key */ }
+    if (!forced && (calm() || seen || !hub)) return;
+    const letters = (word, cls, from) => [...word].map((c, i) => `<span class="${cls}" style="animation-delay:${(0.7 + (from + i) * 0.045).toFixed(2)}s">${c}</span>`).join('');
     const el = Object.assign(document.createElement('div'), { className: 'intro', id: 'intro' });
     el.innerHTML = `<div class="intro-stage">
         <div class="intro-mascot">${HL.mascot('cheer')}</div>
@@ -28,7 +32,7 @@
     document.body.append(el);
     const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 350); };
     el.addEventListener('click', () => { play('pop'); close(); });
-    setTimeout(close, 2900);
+    setTimeout(close, 2000);
   }
 
   // ---------- an ingredient flies from the fridge into the tub ----------
