@@ -84,8 +84,9 @@
   }
 
   // An ice cream cone held like a test tube. (x, y) is the top centre of the wafer; the tip is 30 below.
+  // The translate sits on an outer group: the page's sway animation (a CSS transform) on .hl-cone would replace it.
   function cone(x, y, bubbles) {
-    return `<g class="hl-cone" transform="translate(${x},${y})">
+    return `<g transform="translate(${x},${y})"><g class="hl-cone">
       <polygon points="-10,0 10,0 0,30" fill="${C.cone}" stroke="${C.ink}" stroke-width="${SW}" stroke-linejoin="round"/>
       <path d="M-6,4 L3,20 M6,4 L-3,20 M-1,2 L6,12 M1,2 L-6,12" stroke="${C.coneDark}" stroke-width="1.5" fill="none"/>
       <circle cx="0" cy="-7" r="13" fill="${C.pink}" stroke="${C.ink}" stroke-width="${SW}"/>
@@ -94,7 +95,7 @@
       <circle cx="-5" cy="-11" r="2.5" fill="${C.white}" opacity="0.8"/>
       ${bubbles ? `<g class="hl-bubbles" fill="${C.vanilla}" stroke="${C.ink}" stroke-width="2">
         <circle cx="-8" cy="-36" r="3.5"/><circle cx="6" cy="-42" r="2.5"/><circle cx="-2" cy="-50" r="2"/></g>` : ''}
-    </g>`;
+    </g></g>`;
   }
 
   // A coat sleeve along the points, ending in a hand.

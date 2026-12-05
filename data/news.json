@@ -1,5 +1,16 @@
 [
   {
+    "id": 7,
+    "version": "0.9.2",
+    "date": "2026-12-05",
+    "emoji": "🍦",
+    "text": {
+      "es": "¡Mi helado ya no se escapa volando de mi mano! Ahora lo sujeto bien mientras lo meneo.",
+      "ca": "El meu gelat ja no s’escapa volant de la mà! Ara l’aguanto bé mentre el remeno.",
+      "en": "My ice cream no longer flies out of my hand! Now I hold it tight while I wave it."
+    }
+  },
+  {
     "id": 6,
     "version": "0.9.1",
     "date": "2026-12-05",

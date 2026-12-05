@@ -2,6 +2,11 @@
 
 All notable changes to Heladero Loco. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.9.2] — 2026-12-05
+### Fixed
+- **The ice cream cone in his hand:** on the tubs screen (and in the intro) the cone El Heladero Loco holds swung away from his hand to the top-left corner and back, over his face, every 2.6 seconds, and was half cut off at the corner. The sway animation (a CSS transform) replaced the SVG `translate` that put the cone in his hand; the translate now sits on an outer group (`mascot.js`), so the cone sways in his hand. A browser test checks it in every pose.
+- Service worker cache `heladero-loco-0.9.2`.
+
 ## [0.9.1] — 2026-12-05
 ### Fixed
 - **Santa hat:** in December the hat on El Heladero Loco no longer pokes up under the header on the tubs screen: he keeps the room the hat needs (measured by the kit), at any text size and in landscape.
