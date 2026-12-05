@@ -1,6 +1,9 @@
-// Checks the data files: node scripts/validate.mjs
-// Unique numbers, all 3 languages, macros present, recipes that only use known ingredients, short spoken lines.
-import { readFileSync, existsSync } from 'node:fs';
+// Checks the data, the version and the shell: node scripts/validate.mjs (the first step of npm test)
+// - data/*.json: unique numbers, all 3 languages, macros present, recipes that only use known ingredients, short spoken lines
+// - one version in app.js, the newest CHANGELOG.md entry and the service worker's cache name (heladero-loco-<version>)
+// - every file in the service worker's SHELL exists, and every file index.html loads is in SHELL
+// - index.html has the tags in the RV Labs conventions, the manifest is complete, and icons/og.png is 1200 × 630
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -60,5 +63,61 @@ for (const [key, pool] of Object.entries(read('lines.json', {}))) {
   }
 }
 
+// ---------- the version, the id and the changelog ----------
+const file = (f) => readFileSync(join(root, f), 'utf8');
+const ID = 'heladero-loco'; // the repo: cache name, intro key and package name
+const app = file('app.js'), sw = file('sw.js'), html = file('index.html'), changelog = file('CHANGELOG.md');
+const VERSION = app.match(/const VERSION = '([^']+)'/)?.[1];
+const releases = [...changelog.matchAll(/^## \[(\d+\.\d+\.\d+)\] [—-] (\d{4}-\d{2}-\d{2})$/gm)].map((m) => m[1]);
+const CACHE = sw.match(/const CACHE = '([^']+)'/)?.[1];
+if (!/^\d+\.\d+\.\d+$/.test(VERSION || '')) err(`app.js: VERSION ${VERSION} is not x.y.z`);
+if (releases[0] !== VERSION) err(`app.js VERSION ${VERSION} != newest CHANGELOG.md entry ${releases[0]} (heading: ## [x.y.z] — YYYY-MM-DD)`);
+if (CACHE !== `${ID}-${VERSION}`) err(`sw.js CACHE ${CACHE} != ${ID}-${VERSION}`);
+if (JSON.parse(file('package.json')).name !== ID) err(`package.json name != ${ID}`);
+if (!file('fx.js').includes(`'${ID}.intro'`)) err(`fx.js: the intro key must be '${ID}.intro'`);
+
+// ---------- the service worker's file list ----------
+const shell = JSON.parse(`[${sw.match(/const SHELL = \[([\s\S]*?)\];/)?.[1].replace(/'/g, '"') || ''}]`);
+if (!shell.length) err('sw.js: no SHELL list');
+for (const f of shell) if (f !== './' && !existsSync(join(root, f))) err(`sw.js SHELL: ${f} does not exist`);
+const loaded = [...html.matchAll(/<(?:script|link)[^>]+(?:src|href)="([^"]+)"/g)].map((m) => m[1]).filter((u) => !/^https?:/.test(u));
+for (const f of loaded) if (!shell.includes(f)) err(`index.html loads ${f}, which is not in sw.js SHELL`);
+for (const f of readdirSync(join(root, 'data')).filter((x) => x.endsWith('.json'))) if (!shell.includes(`data/${f}`)) err(`data/${f} is not in sw.js SHELL`);
+
+// ---------- index.html: browser-facing conventions ----------
+// The title is the app's name alone: the mascot, El Heladero Loco, has no name of its own (no "Name · Mascot").
+const tag = (re, what) => { const m = html.match(re); if (!m) err(`index.html: no ${what}`); return m?.[1]; };
+if (/(?:src|href)="\//.test(html)) err('index.html: an absolute path (/…): use relative paths, the app lives under /heladero-loco/');
+tag(/<html lang="(es|ca|en)"/, '<html lang> set to the default language');
+tag(/name="viewport" content="[^"]*viewport-fit=cover/, 'viewport with viewport-fit=cover (safe areas)');
+const title = tag(/<title>([^<]+)<\/title>/, '<title>');
+tag(/<meta name="description" content="([^"]{20,})">/, 'meta description (one sentence)');
+tag(/<meta name="theme-color" content="(#\w+)" media="\(prefers-color-scheme: light\)">/, 'light theme-color');
+tag(/<meta name="theme-color" content="(#\w+)" media="\(prefers-color-scheme: dark\)">/, 'dark theme-color');
+tag(/<link rel="icon" href="(icons\/icon\.svg)" type="image\/svg\+xml">/, 'SVG favicon icons/icon.svg');
+tag(/<link rel="icon" href="(icons\/[\w-]+\.png)" type="image\/png"/, 'PNG favicon fallback');
+tag(/<link rel="apple-touch-icon" href="([^"]+)">/, 'apple-touch-icon');
+tag(/<link rel="manifest" href="(manifest\.webmanifest)">/, 'manifest link');
+const ogUrl = tag(/<meta property="og:url" content="(https:\/\/[^"]+\/)">/, 'og:url');
+if (ogUrl && ogUrl !== `https://grojasv.github.io/${ID}/`) err(`index.html: og:url ${ogUrl} != https://grojasv.github.io/${ID}/`);
+tag(/<meta property="og:type" content="(website)">/, 'og:type website');
+if (tag(/<meta property="og:title" content="([^"]+)">/, 'og:title') !== title) err('index.html: og:title must match <title>');
+tag(/<meta property="og:description" content="([^"]+)">/, 'og:description');
+const ogImage = tag(/<meta property="og:image" content="([^"]+)">/, 'og:image');
+if (ogImage && !ogImage.startsWith(`${ogUrl}icons/og.png`)) err(`index.html: og:image must be ${ogUrl}icons/og.png (absolute)`);
+tag(/<meta property="og:image:width" content="(1200)">/, 'og:image:width 1200');
+tag(/<meta property="og:image:height" content="(630)">/, 'og:image:height 630');
+tag(/<meta name="twitter:card" content="(summary_large_image)">/, 'twitter:card summary_large_image');
+const png = (f) => { const b = readFileSync(join(root, f)); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
+if (!existsSync(join(root, 'icons/og.png'))) err('icons/og.png is missing');
+else if (png('icons/og.png').join('x') !== '1200x630') err(`icons/og.png is ${png('icons/og.png').join('x')}, not 1200x630`);
+
+// ---------- manifest ----------
+const manifest = JSON.parse(file('manifest.webmanifest'));
+for (const k of ['name', 'short_name', 'description', 'start_url', 'scope', 'display', 'background_color', 'theme_color']) if (!manifest[k]) err(`manifest: no ${k}`);
+if (manifest.start_url !== './' || manifest.scope !== './') err('manifest: start_url and scope must be "./"');
+for (const i of manifest.icons || []) if (!existsSync(join(root, i.src))) err(`manifest: ${i.src} does not exist`);
+if (!(manifest.icons || []).some((i) => i.purpose === 'maskable')) err('manifest: no maskable icon');
+
 if (errors.length) { console.error(errors.join('\n')); console.error(`\n${errors.length} problem(s)`); process.exit(1); }
-console.log(`OK: ${Object.keys(ingredients).length} ingredients, ${recipes.length} recipes, ${Object.keys(read('lines.json', {})).length} line pools`);
+console.log(`validate: ok (version ${VERSION}, ${Object.keys(ingredients).length} ingredients, ${recipes.length} recipes, ${Object.keys(read('lines.json', {})).length} line pools, ${shell.length} shell files)`);

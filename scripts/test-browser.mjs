@@ -1,0 +1,255 @@
+// The app in a real browser (Google Chrome through playwright-core): node scripts/test-browser.mjs (part of npm test)
+// Needs `npm install` once (dev tooling only: the app itself has no dependencies) and Google Chrome.
+// Covers what the app does today: it loads with no page errors, the intro (plays, a tap skips it, no replay in the same
+// session, ?intro forces it, never on a deep link, off with reduced motion), the language switch, the tub cycle
+// (fill, freeze, spin, rate, history), the other tabs and screens, the footer, mute and install help, the service worker
+// (cache named after the version, offline), and that nothing is cut off at 320×568 and 390×844 in light and dark.
+// Any page error or console error fails the test.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { serve, ROOT } from './serve.mjs';
+
+let chromium;
+try { ({ chromium } = await import('playwright-core')); } catch { console.error('playwright-core is missing: run `npm install` first'); process.exit(1); }
+
+const ID = 'heladero-loco', STORE = 'heladero'; // the cache and intro key use the repo name; localStorage keeps its older prefix
+const VERSION = readFileSync(join(ROOT, 'app.js'), 'utf8').match(/const VERSION = '([^']+)'/)[1];
+const server = await serve();
+const URL_ = server.url;
+const browser = await chromium.launch({ channel: 'chrome' });
+const HOUR = 3600e3;
+
+let passed = 0, failed = 0;
+async function test(name, { width = 390, height = 844, dark = false, motion = 'no-preference', sw = false, setup } = {}, fn) {
+  const ctx = await browser.newContext({ viewport: { width, height }, colorScheme: dark ? 'dark' : 'light', reducedMotion: motion, locale: 'es-ES', hasTouch: true, serviceWorkers: sw ? 'allow' : 'block' });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error' && !/fonts\.(googleapis|gstatic)\.com/.test(m.location()?.url || '')) errors.push(m.text()); });
+  page.on('dialog', (d) => d.accept());
+  // Muted, so the test makes no noise (sound.js keeps '1'/'0'); `setup` seeds other keys (JSON) on the first load only.
+  await page.addInitScript(([s, seed]) => {
+    if (sessionStorage.getItem('test.init')) return;
+    sessionStorage.setItem('test.init', '1');
+    localStorage.setItem(`${s}.mute`, '1');
+    for (const [k, v] of Object.entries(seed || {})) localStorage.setItem(`${s}.${k}`, JSON.stringify(v));
+  }, [STORE, typeof setup === 'function' ? setup() : setup]);
+  try {
+    await fn(page, ctx);
+    assert.deepEqual(errors, [], 'page errors');
+    passed++;
+  } catch (e) { failed++; console.error(`✗ ${name} (${width}×${height}${dark ? ' dark' : ''})\n  ${e.message.split('\n').slice(0, 10).join('\n  ')}`); }
+  await ctx.close();
+}
+
+// ---------- helpers ----------
+const playing = (page) => page.evaluate(() => !!document.getElementById('intro'));
+const stored = (page, k) => page.evaluate(([s, key]) => JSON.parse(localStorage.getItem(`${s}.${key}`)), [STORE, k]);
+async function hub(page, url = URL_) { // open the app and wait until the intro (if any) is over
+  await page.goto(url);
+  await page.locator('#tubs').waitFor();
+  await page.waitForFunction(() => !document.getElementById('intro'), null, { timeout: 4000 });
+}
+// Nothing wider than the screen, nothing that leaves it sideways, and no text cut by its own box.
+async function fits(page, selectors, where) {
+  const bad = await page.evaluate((sels) => {
+    const out = [], W = innerWidth;
+    if (document.documentElement.scrollWidth > W + 1) out.push(`page is ${document.documentElement.scrollWidth}px wide, screen ${W}px`);
+    for (const sel of sels) {
+      const all = document.querySelectorAll(sel);
+      if (!all.length) out.push(`${sel} is missing`);
+      for (const e of all) {
+        const r = e.getBoundingClientRect();
+        if (!r.width || !r.height) continue; // hidden at this size
+        const text = `${sel} «${e.textContent.trim().slice(0, 24)}»`;
+        if (r.left < -1 || r.right > W + 1) out.push(`${text} leaves the screen (${Math.round(r.left)} to ${Math.round(r.right)})`);
+        const cs = getComputedStyle(e);
+        if (e.scrollWidth > e.clientWidth + 1 && cs.overflow !== 'visible' && cs.textOverflow !== 'ellipsis') out.push(`${text} is cut (${e.scrollWidth}px in ${e.clientWidth}px)`);
+      }
+    }
+    return out;
+  }, selectors);
+  assert.deepEqual(bad, [], where);
+}
+// The bottom nav must not hide the last thing on the page: scrolled to the end, the footer's version line sits above it.
+async function clearOfNav(page, where) {
+  const gap = await page.evaluate(() => {
+    scrollTo(0, document.documentElement.scrollHeight);
+    const nav = document.getElementById('nav');
+    return nav.hidden ? 1 : nav.getBoundingClientRect().top - document.querySelector('.foot .ver').getBoundingClientRect().bottom;
+  });
+  assert.ok(gap >= 0, `${where}: the footer is under the bottom nav (${gap}px)`);
+}
+const SHELL = ['.top', '.brand', '.langs button', '#muteBtn', '.foot .ver', '.nav a'];
+// A tub of each kind: frozen long ago (ready), frozen just now (freezing), spun (to rate), and empty ones.
+const MIX = [{ ing: 'bebida-soja', amount: 250 }, { ing: 'platano', amount: 60 }];
+const tubsSeed = () => [
+  { state: 'frozen', mix: MIX, filledAt: Date.now() - 30 * HOUR },
+  { state: 'frozen', mix: MIX, filledAt: Date.now() - HOUR },
+  { state: 'spun', mix: MIX, extras: [], filledAt: Date.now() - 30 * HOUR, spunAt: Date.now() },
+];
+
+// ---------- every screen at both phone sizes, light and dark ----------
+for (const [width, height] of [[320, 568], [390, 844]]) for (const dark of [false, true]) {
+  await test('screens fit: freezer, builder, tub, machine, rating, history, recipes, more and its pages, changelog', { width, height, dark, setup: () => ({ tubs: tubsSeed() }) }, async (page) => {
+    await hub(page);
+    await fits(page, [...SHELL, '.hero', '.mascot', '.bubble', '.frz', '.counts', '.tub', '.tub-state', '.tub-sub', '#installBtn'], 'freezer');
+    await clearOfNav(page, 'freezer');
+    await page.locator('.tub.st-empty').first().click();
+    await page.locator('.fridge').waitFor();
+    await page.locator('[data-act=ing-add]').first().click();
+    await fits(page, [...SHELL, '.title', '.bench', '.macros', '.meter-text', '.fridge .ing', '[data-act=build-freeze]'], 'builder');
+    await clearOfNav(page, 'builder');
+    await page.goto(`${URL_}#/tub/2`);
+    await page.locator('.freezer').waitFor();
+    await fits(page, [...SHELL, '.title', '.freezer', '.big', '.actions .btn'], 'tub freezing');
+    await page.goto(`${URL_}#/spin/1`);
+    await page.locator('#ninja').waitFor();
+    await fits(page, [...SHELL, '.title', '.machine', '.ninja-head .led', '.steps li', '[data-act=spin-done]'], 'machine');
+    await page.goto(`${URL_}#/rate/3`);
+    await page.locator('.rate').waitFor();
+    await fits(page, [...SHELL, '.title', '.mixname', '.cones', '.cone', '#rateNote', '[data-act=rate-save]'], 'rating');
+    for (const [hash, wait, sels] of [
+      ['#/history', '.title', ['.title']],
+      ['#/recipes', '.title', ['.title', '.card']],
+      ['#/shop', '.title', ['.title']],
+      ['#/more', '.menu-item', ['.title', '.menu-item']],
+      ['#/pantry', '.title', ['.title']],
+      ['#/pantry/new', '#ingForm', ['.title', '#ingForm', '.field']],
+      ['#/guides', '.title', ['.title']],
+      ['#/settings', '.title', ['.title', '[data-act=set-sound]']],
+    ]) {
+      await page.goto(`${URL_}${hash}`);
+      await page.locator(wait).first().waitFor();
+      await fits(page, [...SHELL, ...sels], hash);
+      await clearOfNav(page, hash);
+    }
+    await page.goto(`${URL_}#/changelog`);
+    await page.locator('#clog h3').first().waitFor();
+    await fits(page, [...SHELL, '#clog', '#clog li'], 'changelog');
+  });
+}
+
+// ---------- the intro ----------
+await test('intro: plays on open, a tap skips it, no replay in the session, ?intro forces it, the freezer works after', {}, async (page) => {
+  await page.goto(URL_);
+  await page.locator('#intro').waitFor();
+  assert.ok(await page.locator('#intro .intro-logo').isVisible(), 'the intro plays when the app opens');
+  await page.locator('#tubs').waitFor({ state: 'attached' });
+  await page.mouse.click(8, 600); // a tap anywhere
+  await page.locator('#intro').waitFor({ state: 'detached', timeout: 1000 });
+  await page.reload();
+  await page.locator('#tubs').waitFor();
+  await page.waitForTimeout(300);
+  assert.ok(!(await playing(page)), 'a reload in the same session does not replay it');
+  await page.goto(`${URL_}?intro`);
+  await page.locator('#intro').waitFor();
+  await page.waitForFunction(() => !document.getElementById('intro'), null, { timeout: 3500 }); // it ends by itself, in about 2 s
+  await page.locator('.tub').first().click(); // the freezer works after the intro: nothing left on top of it
+  await page.locator('.fridge').waitFor();
+});
+await test('intro: never on a deep link', {}, async (page) => {
+  await page.goto(`${URL_}#/history`);
+  await page.locator('.title').waitFor();
+  await page.waitForTimeout(300);
+  assert.ok(!(await playing(page)), 'no intro outside the freezer');
+});
+await test('reduced motion: no intro on open', { motion: 'reduce' }, async (page) => {
+  await page.goto(URL_);
+  await page.locator('#tubs').waitFor();
+  await page.waitForTimeout(300);
+  assert.ok(!(await playing(page)), 'no intro with reduced motion');
+});
+
+// ---------- languages ----------
+await test('languages: ES from the phone, EN and CA by tap, remembered', {}, async (page) => {
+  await hub(page);
+  assert.equal(await page.evaluate(() => document.documentElement.lang), 'es', 'Spanish from the phone\'s language');
+  assert.match(await page.locator('.nav').innerText(), /Tarrinas[\s\S]*Historial[\s\S]*Recetas[\s\S]*Más/);
+  await page.locator('.langs [data-lang=en]').click();
+  assert.equal(await page.evaluate(() => document.documentElement.lang), 'en');
+  assert.match(await page.locator('.nav').innerText(), /Tubs[\s\S]*History[\s\S]*Recipes[\s\S]*More/);
+  assert.match(await page.locator('.counts').innerText(), /Freezing: 0 · Ready: 0 · Empty: 7/);
+  assert.ok(await page.locator('.langs [data-lang=en]').evaluate((b) => b.classList.contains('active')));
+  await page.reload();
+  await page.locator('#tubs').waitFor();
+  assert.equal(await page.evaluate(() => document.documentElement.lang), 'en', 'the choice is remembered');
+  await page.locator('.langs [data-lang=ca]').click();
+  assert.match(await page.locator('.nav').innerText(), /Terrines/);
+  assert.equal(await stored(page, 'lang'), 'ca');
+});
+
+// ---------- the tub cycle ----------
+await test('tubs: fill, freeze, the freezer counts it, the machine, rate, history', { setup: () => ({ settings: { freezeHours: 1 } }) }, async (page) => {
+  await hub(page);
+  await page.locator('.langs [data-lang=en]').click();
+  await page.locator('.tub').first().click();
+  await page.locator('.fridge').waitFor();
+  assert.ok(await page.locator('[data-act=build-freeze]').isDisabled(), 'an empty tub cannot go into the freezer');
+  await page.locator('[data-act=ing-add]').first().click();
+  assert.ok(await page.locator('[data-act=build-freeze]').isEnabled());
+  await page.waitForFunction(() => +document.querySelector('.bench .macros .m b')?.firstChild?.nodeValue > 0, null, { timeout: 2000 }); // the kcal roll up
+  await page.locator('[data-act=build-freeze]').click();
+  await page.locator('#tubs').waitFor();
+  assert.match(await page.locator('.counts').innerText(), /Freezing: 1/);
+  assert.equal((await stored(page, 'tubs'))[0].state, 'frozen', 'saved under the app\'s prefix');
+  // An hour later the tub is ready.
+  await page.evaluate((s) => { const k = `${s}.tubs`, l = JSON.parse(localStorage.getItem(k)); l[0].filledAt -= 2 * 3600e3; localStorage.setItem(k, JSON.stringify(l)); }, STORE);
+  await page.reload();
+  await page.locator('.tub.st-ready').waitFor();
+  await page.locator('.tub.st-ready').click();
+  await page.locator('#ninja').waitFor();
+  await page.locator('[data-act=spin-done]').click();
+  await page.locator('.rate').waitFor({ timeout: 5000 });
+  assert.ok(await page.locator('[data-act=rate-save]').isDisabled(), 'rating needs texture and taste');
+  await page.locator('[data-act=rate-set][data-key=texture][data-v="4"]').click();
+  await page.locator('[data-act=rate-set][data-key=taste][data-v="5"]').click();
+  await page.locator('[data-act=rate-save]').click();
+  await page.waitForURL(/#\/history$/);
+  assert.equal((await stored(page, 'log')).length, 1, 'the rating is in the history');
+  assert.equal((await stored(page, 'tubs'))[0].state, 'empty', 'the tub is empty again');
+});
+
+// ---------- the shell ----------
+await test('shell: footer, changelog, mute, install help, the mascot talks', {}, async (page) => {
+  await hub(page);
+  const lab = page.locator('.foot .ver a.lab');
+  assert.equal(await lab.getAttribute('href'), 'https://rvlabs.app/');
+  assert.ok((await page.locator('.foot .ver').innerText()).includes(`v${VERSION}`), 'the footer shows the version');
+  await page.locator('.foot .ver a[href="#/changelog"]').click();
+  await page.locator('#clog h3').first().waitFor();
+  assert.match(await page.locator('#clog').innerText(), new RegExp(VERSION.replace(/\./g, '\\.')), 'the changelog shows this version');
+  await page.goto(URL_);
+  await page.locator('#tubs').waitFor();
+  assert.equal(await page.locator('#muteBtn').getAttribute('aria-pressed'), 'true');
+  await page.locator('#muteBtn').click();
+  assert.equal(await page.evaluate((s) => localStorage.getItem(`${s}.mute`), STORE), '0', 'one tap unmutes, saved');
+  await page.locator('#muteBtn').click();
+  assert.equal(await page.locator('#muteBtn').getAttribute('aria-pressed'), 'true');
+  assert.ok(await page.locator('#installHelp').isHidden());
+  await page.locator('#installBtn').click(); // no install prompt in a test browser: the help shows instead
+  assert.ok(await page.locator('#installHelp').isVisible(), 'the install help shows when the browser cannot prompt');
+  await page.locator('#heroMascot').click();
+  assert.ok((await page.locator('#bubble').innerText()).trim().length > 0, 'a tap on the mascot gets a line');
+});
+
+// ---------- the service worker ----------
+await test('service worker: cache named after the version, the app works offline', { sw: true }, async (page, ctx) => {
+  await hub(page);
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 8000 });
+  assert.deepEqual(await page.evaluate(() => caches.keys()), [`${ID}-${VERSION}`], 'the cache is named after the version');
+  await ctx.setOffline(true);
+  await page.reload();
+  await page.locator('#tubs .tub').first().waitFor();
+  await page.goto(`${URL_}#/recipes`);
+  await page.locator('.title').waitFor();
+  await page.goto(`${URL_}#/build/1`);
+  assert.ok(await page.locator('.fridge [data-act=ing-add]').count() > 0, 'offline, the app and its data load from the cache');
+  await ctx.setOffline(false);
+});
+
+await browser.close();
+await server.close();
+console.log(`test-browser: ${passed} passed${failed ? `, ${failed} FAILED` : ''}`);
+if (failed) process.exit(1);
