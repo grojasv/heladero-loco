@@ -3,6 +3,8 @@
 // HL.routes[name] = { render(arg), tab }, HL.acts[name] = (el, event) => …, HL.tabs.push({ … }).
 window.HL = (() => {
   const VERSION = '0.8.0'; // keep in sync with CHANGELOG.md and CACHE in sw.js
+  const ID = 'heladero-loco', NAME = 'Heladero Loco'; // app.json id and name (kit/tools/app-json.mjs checks them)
+  const STORE = 'heladero'; // the localStorage prefix, older than app.json: never rename it, players' data lives under it
   const LANGS = ['es', 'ca', 'en'];
   const LOCALE = { es: 'es-ES', ca: 'ca-ES', en: 'en-GB' };
   const DEFAULTS = { tubs: 7, freezeHours: 24 };
@@ -41,11 +43,9 @@ window.HL = (() => {
     fat: { es: 'Grasas', ca: 'Greixos', en: 'Fat' },
   };
 
-  // ---------- storage ----------
-  const store = {
-    get(k, d) { try { const v = localStorage.getItem('heladero.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-    set(k, v) { try { localStorage.setItem('heladero.' + k, JSON.stringify(v)); } catch { /* private mode */ } },
-  };
+  // ---------- storage (kit/core.js): JSON values under heladero.* ----------
+  Kit.config({ id: ID, name: NAME, version: VERSION, prefix: STORE });
+  const store = Kit.store(STORE);
   const settings = () => ({ ...DEFAULTS, ...store.get('settings', {}) });
 
   // ---------- language ----------
@@ -305,8 +305,8 @@ window.HL = (() => {
   let current = '';
   function route() {
     if (!loaded) return;
-    busyWith.delete('screen'); // leaving a screen drops what it was holding on screen only
-    if (reloadPending && !busyWith.size) { location.reload(); return; } // a new version arrived while the app was busy
+    Kit.update.busy(false, 'screen'); // leaving a screen drops what it was holding on screen only
+    if (Kit.update.apply()) return; // a new version arrived while the app was busy: reload now
     const [, name = 'home', arg] = location.hash.match(/^#\/([\w-]+)(?:\/(.+))?$/) || [];
     const r = routes[name] || routes.home;
     current = routes[name] ? name : 'home';
@@ -396,43 +396,17 @@ window.HL = (() => {
   });
   window.addEventListener('hashchange', route);
 
-  // ---------- updates ----------
-  // The browser checks sw.js on every open; we check again whenever the app comes back to the screen (an installed
-  // app resumed from the background never reloads by itself). When a new version takes over, the page reloads once
-  // to run the new code, but never while the player is in the middle of something: HL.busy(true, who) … HL.busy(false, who).
+  // ---------- updates (kit/update.js) ----------
+  // The kit registers sw.js, checks for a new one whenever the app comes back to the screen, and reloads once when a
+  // new version takes over, but never while the player is in the middle of something: HL.busy(true, who) … HL.busy(false, who).
   // Filling a tub, the machine step and rating a tub are busy while they are on screen ('screen', dropped by route())
   // and while their unsaved draft lasts; so is any form with something typed in it, and the reward card.
-  const busyWith = new Set();
-  let reloadPending = false;
-  function setBusy(on, who = 'app') {
-    if (on) busyWith.add(who); else busyWith.delete(who);
-    if (!busyWith.size && reloadPending) location.reload();
-  }
+  const setBusy = (on, who = 'app') => Kit.update.busy(on, who);
   // Typing into a form on screen counts as busy until the player leaves that screen (or saves, which leaves it).
   const typing = (e) => { if (e.target.matches?.('input:not([type=file]), textarea, select')) setBusy(true, 'screen'); };
   view.addEventListener('input', typing);
   view.addEventListener('change', typing);
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    let hadController = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.register('sw.js').then((reg) => {
-      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => { /* offline */ }); });
-    }).catch(() => { /* the offline cache is optional */ });
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      // The first install claims a page that was running without a worker: the code is the same, so no reload. Only that
-      // first change is skipped: a release that comes out while this page is still open must reload it too.
-      if (!hadController) { hadController = true; return; }
-      if (reloadPending) return;
-      reloadPending = true;
-      if (!busyWith.size) location.reload();
-    });
-  }
-  // True once after the running version changed. A first visit is not an update; a player from before 0.8.0
-  // (who has a saved language but no lastVersion yet) is.
-  function justUpdated(returning) {
-    const last = store.get('lastVersion');
-    store.set('lastVersion', VERSION);
-    return last ? last !== VERSION : returning;
-  }
+  Kit.update.start();
 
   let loaded = false;
   const get = (f, d) => fetch(`data/${f}`, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(f); return r.json(); }).catch(() => d);
@@ -446,7 +420,9 @@ window.HL = (() => {
         if (store.get('newsSeen') == null) store.set('newsSeen', returning ? latestNews() - 1 : latestNews());
         loaded = true;
         setLang(lang);
-        if (justUpdated(returning)) setTimeout(() => say('updated', { v: VERSION }, { quiet: true, pose: 'cheer' }), $('intro') ? 2400 : 600);
+        // True once after the running version changed. A first visit is not an update; a player from before 0.8.0
+        // (who has a saved language but no lastVersion yet) is.
+        if (Kit.update.justUpdated({ version: VERSION, store, returning })) setTimeout(() => say('updated', { v: VERSION }, { quiet: true, pose: 'cheer' }), $('intro') ? 2400 : 600);
       });
   });
 
