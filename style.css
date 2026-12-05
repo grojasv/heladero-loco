@@ -340,10 +340,11 @@ sup { color: var(--pink-dark); font-weight: 800; margin-left: 1px; }
 @keyframes breathe { 50% { transform: scale(1.012, 1.02); } }
 @keyframes dance { 0%, 100% { transform: rotate(0) translateY(0); } 25% { transform: rotate(-12deg) translateY(-8px); } 75% { transform: rotate(12deg) translateY(-8px); } }
 
-/* intro: the <head> script adds .intro-on to <html> before the first paint; fx.js adds the layer and removes it */
+/* intro: kit/intro.js in <head> adds .intro-on to <html> before the first paint; fx.js plays the layer (Kit.intro.play) */
 .intro-on body > :not(#intro) { visibility: hidden; }
 .intro { position: fixed; inset: 0; z-index: 100; background: var(--paper); background-color: var(--bg); overflow: hidden; cursor: pointer; transition: opacity 0.35s ease; }
 .intro.out { opacity: 0; pointer-events: none; }
+.intro.skip { opacity: 0; pointer-events: none; transition-duration: 0.15s; }
 .intro-stage { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 20px; }
 .intro-mascot { width: min(58vw, 250px); animation: popup 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) 0.4s both; }
 .intro-mascot svg { display: block; width: 100%; height: auto; }

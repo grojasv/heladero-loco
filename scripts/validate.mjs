@@ -75,9 +75,10 @@ if (!/^\d+\.\d+\.\d+$/.test(VERSION || '')) err(`app.js: VERSION ${VERSION} is n
 if (releases[0] !== VERSION) err(`app.js VERSION ${VERSION} != newest CHANGELOG.md entry ${releases[0]} (heading: ## [x.y.z] — YYYY-MM-DD)`);
 if (CACHE !== `${ID}-${VERSION}`) err(`sw.js CACHE ${CACHE} != ${ID}-${VERSION}`);
 if (JSON.parse(file('package.json')).name !== ID) err(`package.json name != ${ID}`);
-// The intro is decided by a small script in <head>, before the first paint, with the key '<repo>.intro'.
-const headScript = html.match(/<script>([\s\S]*?)<\/script>[\s\S]*<\/head>/)?.[1] || '';
-if (!headScript.includes(`'${ID}.intro'`)) err(`index.html: the <head> script must decide the intro, with the key '${ID}.intro'`);
+// The intro is decided in <head>, before the first paint and before the stylesheets, by kit/intro.js with the key '<repo>.intro'.
+const head = html.split('</head>')[0];
+const introAt = head.search(new RegExp(`<script src="kit/intro\\.js" data-id="${ID}"`));
+if (introAt < 0 || introAt > head.search(/<link rel="stylesheet"/)) err(`index.html: <script src="kit/intro.js" data-id="${ID}"> must be in <head>, before the stylesheets`);
 
 // ---------- What's new (data/news.json): for players, all 3 languages, newest first, each one a real release ----------
 const news = read('news.json', null);

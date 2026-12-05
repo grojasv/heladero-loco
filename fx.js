@@ -13,26 +13,21 @@
 
   // ---------- intro: once per app open, hub only, about 2 s ----------
   // The lab doors open, the mascot pops up, the name drips in. ?intro in the URL forces it.
-  // The <head> script in index.html already decided (it adds .intro-on to <html>, which hides the app until this
-  // layer covers it), so the freezer never flashes first.
+  // kit/intro.js in <head> already decided (it adds .intro-on to <html>, which hides the app under this layer),
+  // so the freezer never flashes first. Kit.intro.play builds the layer, a tap skips it, and it removes itself.
   function intro() {
-    const root = document.documentElement;
     try { localStorage.removeItem('heladero.introDay'); } catch { /* old once-a-day key */ }
-    if (!root.classList.contains('intro-on')) return;
     const letters = (word, cls, from) => [...word].map((c, i) => `<span class="${cls}" style="animation-delay:${(0.7 + (from + i) * 0.045).toFixed(2)}s">${c}</span>`).join('');
-    const el = Object.assign(document.createElement('div'), { className: 'intro', id: 'intro' });
-    el.innerHTML = `<div class="intro-stage">
+    Kit.intro.play({
+      html: `<div class="intro-stage">
         <div class="intro-mascot">${HL.mascot('cheer')}</div>
         <p class="intro-logo" aria-label="Heladero Loco">${letters('Heladero', 'a', 0)} <b>${letters('Loco', 'b', 8)}</b></p>
         <p class="intro-skip">${esc(t('skip'))}</p>
       </div>
       <i class="mist m1"></i><i class="mist m2"></i>
-      <i class="door l"><b></b><u>❄</u></i><i class="door r"><b></b><u>❄</u></i>`;
-    document.body.append(el);
-    root.classList.remove('intro-on'); // the layer covers the app now: it waits underneath, as before
-    const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 350); };
-    el.addEventListener('click', () => { play('pop'); close(); });
-    setTimeout(close, 2000);
+      <i class="door l"><b></b><u>❄</u></i><i class="door r"><b></b><u>❄</u></i>`,
+      ms: 2000, layerClass: 'intro', hubClass: '', onSkip: () => play('pop'),
+    });
   }
 
   // ---------- an ingredient flies from the fridge into the tub ----------

@@ -153,10 +153,11 @@ await test('intro: plays on open with no flash of the freezer, a tap skips it, n
   assert.ok(await page.locator('#intro .intro-logo').isVisible(), 'the intro plays when the app opens');
   const first = await page.evaluate(() => window.__firstFrame);
   assert.ok(first.intro && !first.hubShown, `the first frame hides the freezer (${JSON.stringify(first)})`);
-  assert.ok(!(await page.evaluate(() => document.documentElement.classList.contains('intro-on'))), 'once the layer covers it, the app waits underneath');
-  await page.locator('#tubs').waitFor({ state: 'attached' });
+  await page.locator('#tubs').waitFor({ state: 'attached' }); // the app is drawn underneath, hidden until the layer leaves
   await page.mouse.click(8, 600); // a tap anywhere
   await page.locator('#intro').waitFor({ state: 'detached', timeout: 1000 });
+  assert.ok(!(await page.evaluate(() => document.documentElement.classList.contains('intro-on'))), 'once the layer is gone, the app shows');
+  assert.ok(await page.locator('.top').isVisible(), 'the freezer shows after a skip');
   await page.reload();
   await page.locator('#tubs').waitFor();
   await page.waitForTimeout(300);
