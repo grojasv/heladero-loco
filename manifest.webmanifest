@@ -1,7 +1,7 @@
 {
   "name": "Heladero Loco",
   "short_name": "Heladero",
-  "description": "Monta tus tarrinas de helado proteico, calcula sus macros y aprende qué mezcla funciona.",
+  "description": "El Heladero Loco: monta tus tarrinas de helado proteico, calcula sus macros y aprende qué mezcla funciona.",
   "lang": "es",
   "start_url": "./",
   "scope": "./",

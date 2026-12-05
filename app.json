@@ -1,0 +1,17 @@
+{
+  "id": "heladero-loco",
+  "name": "Heladero Loco",
+  "mascot": "El Heladero Loco",
+  "title": "Heladero Loco",
+  "short": "Heladero",
+  "pitch": "Build protein ice cream tubs for the Ninja CREAMi, count the macros, rate the mix.",
+  "description": "El Heladero Loco: monta tus tarrinas de helado proteico, calcula sus macros y aprende qué mezcla funciona.",
+  "langs": ["es", "ca", "en"],
+  "lang": "es",
+  "colors": { "light": "#fff7e8", "dark": "#1d1830", "theme": "#8fe0c4", "background": "#fff7e8" },
+  "url": "https://grojasv.github.io/heladero-loco/",
+  "repo": "https://github.com/grojasv/heladero-loco",
+  "prefix": "heladero",
+  "birthday": "11-12",
+  "shelf": { "blurb": "A mad scientist helps you build protein ice cream tubs for the Ninja CREAMi and learn which mix works." }
+}
