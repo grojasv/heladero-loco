@@ -27,6 +27,7 @@ const HOUR = 3600e3;
 let passed = 0, failed = 0;
 // text: the player's text size in per cent (130 = 130 %): the browser's default font size, as a phone's text-size setting sets it.
 async function test(name, { width = 390, height = 844, dark = false, motion = 'no-preference', sw = false, setup, text = 100 } = {}, fn) {
+  if (process.env.ONLY && !name.includes(process.env.ONLY)) return; // ONLY=share node scripts/test-browser.mjs: the tests named so
   const ctx = await browser.newContext({ viewport: { width, height }, colorScheme: dark ? 'dark' : 'light', reducedMotion: motion, locale: 'es-ES', hasTouch: true, serviceWorkers: sw ? 'allow' : 'block' });
   const page = await ctx.newPage();
   if (text !== 100) await (await ctx.newCDPSession(page)).send('Page.setFontSizes', { fontSizes: { standard: Math.round(16 * text / 100), fixed: Math.round(13 * text / 100) } });
@@ -116,13 +117,13 @@ async function everyScreen(page) {
   await clearOfNav(page, 'builder');
   await page.goto(`${URL_}#/tub/2`);
   await page.locator('.freezer').waitFor();
-  await fits(page, [...SHELL, '.title', '.freezer', '.big', '.actions .btn'], 'tub freezing');
+  await fits(page, [...SHELL, '.title', '.freezer', '.big', '.actions .btn', '.share-btn'], 'tub freezing');
   await page.goto(`${URL_}#/spin/1`);
   await page.locator('#ninja').waitFor();
-  await fits(page, [...SHELL, '.title', '.machine', '.ninja-head .led', '.steps li', '[data-act=spin-done]'], 'machine');
+  await fits(page, [...SHELL, '.title', '.machine', '.ninja-head .led', '.steps li', '[data-act=spin-done]', '.share-btn'], 'machine');
   await page.goto(`${URL_}#/rate/3`);
   await page.locator('.rate').waitFor();
-  await fits(page, [...SHELL, '.title', '.mixname', '.cones', '.cone', '#rateNote', '[data-act=rate-save]'], 'rating');
+  await fits(page, [...SHELL, '.title', '.mixname', '.cones', '.cone', '#rateNote', '[data-act=rate-save]', '.share-btn'], 'rating');
   for (const [hash, wait, sels] of [
     ['#/history', '.title', ['.title']],
     ['#/recipes', '.title', ['.title', '.card']],
@@ -532,6 +533,223 @@ await test('updates: none on first install, wait while filling a tub, rating one
   assert.ok(await page.locator('.fridge [data-act=ing-add]').count() > 0, 'offline, the app and its data load from the cache');
   await ctx.setOffline(false);
 });
+
+// ---------- kit 1.3: his jingle and the moment sounds (kit/sound.js through sound.js) ----------
+// Counts the oscillators Web Audio is asked for, what the phone is asked to vibrate (Linux Chrome has none: a stub records it),
+// the kit sounds by name, and when the voice is asked to speak.
+const audioProbe = () => {
+  window.__osc = 0; window.__vib = []; window.__plays = []; window.__said = [];
+  const A = window.AudioContext;
+  if (A) { const make = A.prototype.createOscillator; A.prototype.createOscillator = function () { window.__osc++; return make.call(this); }; }
+  Object.defineProperty(Navigator.prototype, 'vibrate', { configurable: true, value(p) { window.__vib.push(p); return true; } });
+  addEventListener('DOMContentLoaded', () => {
+    const k = window.Kit;
+    const play = k.sound.play;
+    k.sound.play = (n, o) => { const ms = play(n, o); window.__plays.push([n, ms, performance.now()]); return ms; };
+    k.speech.say = async (text) => { window.__said.push([text, performance.now()]); };
+  });
+};
+const probe = (page) => page.evaluate(() => ({ osc: window.__osc, vib: window.__vib.length, last: window.__vib[window.__vib.length - 1] || null,
+  plays: window.__plays.filter(([, ms]) => ms > 0).map(([n]) => n), said: window.__said.length }));
+await test('sound: nothing before the first tap; a tap on him plays his jingle, vibrates, then he speaks; ordinary taps stay silent', { setup: { mute: false } }, async (page) => {
+  await page.addInitScript(audioProbe);
+  await hub(page);
+  assert.equal(await page.evaluate(() => Kit.sound.play('success')), 0, 'no sound before a gesture');
+  assert.deepEqual(await probe(page), { osc: 0, vib: 0, last: null, plays: [], said: 0 });
+  await page.locator('#heroMascot').click();
+  await page.waitForFunction(() => window.__osc > 0, null, { timeout: 2000 });
+  const after = await probe(page);
+  assert.deepEqual(after.plays, ['jingle'], 'his jingle');
+  assert.ok(after.osc >= 9, `the jingle scheduled its notes (${after.osc} oscillators)`);
+  assert.ok(Array.isArray(after.last) && after.last.length >= 5 && after.last.every((x) => x > 0), `vibrated with a pattern (${JSON.stringify(after.last)})`);
+  assert.ok(await page.evaluate(() => Kit.sound.unlocked && Kit.sound.context === window.Kit.sound.context && Kit.sound.context.state === 'running'), 'the tap started the AudioContext');
+  assert.equal(after.said, 0, 'the line waits for the jingle');
+  await page.waitForFunction(() => window.__said.length === 1, null, { timeout: 4000 });
+  const gap = await page.evaluate(() => window.__said[0][1] - window.__plays[0][2]);
+  const ms = await page.evaluate(() => window.__plays[0][1]);
+  assert.ok(gap >= ms, `jingle first, then the line (${Math.round(gap)} ms after, the jingle lasts ${ms} ms)`);
+  // Ordinary taps: a tub, an ingredient, a stepper, a language, a tab.
+  const before = (await probe(page)).osc;
+  await page.locator('.tub.st-empty').first().click();
+  await page.locator('.fridge').waitFor();
+  await page.locator('[data-act=ing-add][data-ing=platano]').click();
+  await page.locator('[data-act=ing-step][data-ing=platano][data-dir="1"]').click();
+  await page.locator('.langs [data-lang=en]').click();
+  await page.locator('.nav a[href="#/recipes"]').click();
+  assert.equal((await probe(page)).osc, before, 'ordinary taps make no sound');
+});
+await test('sound: right on the fill line plays his jingle, too much mix the error, a rated tub the win; each before its line', { setup: () => ({ mute: false, tubs: tubsSeed() }) }, async (page) => {
+  await page.addInitScript(audioProbe);
+  await hub(page);
+  await page.locator('.langs [data-lang=es]').click(); // the first gesture
+  await page.evaluate(() => HL.startBuild([{ ing: 'bebida-soja', amount: 330 }]));
+  await page.locator('.fridge').waitFor();
+  const plus = page.locator('[data-act=ing-step][data-ing=bebida-soja][data-dir="1"]');
+  for (let i = 0; i < 4; i++) await plus.click(); // 370 ml: on the fill line (368 to 400)
+  assert.deepEqual((await probe(page)).plays, ['jingle'], 'the fill line is a win: his jingle');
+  await page.waitForFunction(() => window.__said.length >= 1, null, { timeout: 4000 });
+  for (let i = 0; i < 4; i++) await plus.click(); // 410 ml: over it
+  await page.waitForFunction(() => window.__plays.some(([n]) => n === 'error'), null, { timeout: 2000 });
+  assert.deepEqual((await probe(page)).plays.slice(-1), ['error'], 'too much mix: the error');
+  await page.goto(`${URL_}#/rate/3`);
+  await page.locator('.rate').waitFor();
+  await page.locator('[data-act=rate-set][data-key=texture][data-v="4"]').click();
+  await page.locator('[data-act=rate-set][data-key=taste][data-v="5"]').click();
+  assert.deepEqual((await probe(page)).plays.slice(-1), ['error'], 'the rating cones are ordinary taps');
+  await page.locator('[data-act=rate-save]').click();
+  await page.locator('.just-rated').waitFor();
+  const p = await probe(page);
+  assert.deepEqual(p.plays.slice(-1), ['win'], 'a tub finished and rated: the win, which ends on his jingle');
+  // His rating line comes only after the win is over (a line from an earlier screen may still land during it).
+  const RATE = JSON.parse(readFileSync(join(ROOT, 'data/lines.json'), 'utf8'));
+  const pool = ['record', 'rateTop', 'rateMid', 'rateLow'].flatMap((k) => RATE[k].es);
+  await page.waitForFunction((pool) => window.__said.some(([x]) => pool.includes(x)), pool, { timeout: 8000 });
+  const r = await page.evaluate((pool) => { const w = window.__plays.findLast(([n]) => n === 'win'); const s = window.__said.find(([x]) => pool.includes(x)); return { at: s[1] - w[2], ms: w[1] }; }, pool);
+  assert.ok(r.at >= r.ms, `the win first, then his line (${Math.round(r.at)} ms after, the win lasts ${r.ms} ms)`);
+});
+await test('sound: muted means no sound, no vibration and no voice; the party still goes', {}, async (page) => {
+  await page.addInitScript(audioProbe);
+  await hub(page);
+  for (let i = 0; i < 5; i++) await page.locator('#heroMascot').click({ delay: 10 });
+  await page.waitForTimeout(300);
+  assert.ok(await page.locator('#heroMascot.dance').count() === 1, 'five quick taps: his dance');
+  assert.deepEqual(await probe(page), { osc: 0, vib: 0, last: null, plays: [], said: 0 }, 'muted: silent and still');
+  await page.locator('#muteBtn').click(); // sound on
+  await page.waitForFunction(() => window.__plays.some(([n, ms]) => n === 'notice' && ms > 0), null, { timeout: 2000 });
+  await page.locator('#muteBtn').click(); // off again: cut
+  assert.equal(await page.evaluate(() => Kit.sound.left()), 0, 'muting cuts what plays');
+});
+await test('sound: no Web Audio at all is a silent no-op, never an error', {}, async (page) => {
+  await page.addInitScript(() => { delete window.AudioContext; delete window.webkitAudioContext; });
+  await hub(page);
+  await page.locator('#muteBtn').click();
+  await page.locator('#heroMascot').click();
+  assert.equal(await page.evaluate(() => window.Sound.play('win')), 0);
+  assert.equal(await page.evaluate(() => window.Sound.play('frost')), 0);
+});
+
+// ---------- kit 1.3: the share card (kit/share.js): a tub and its recipe ----------
+const readCard = (page, opts) => page.evaluate(async (o) => {
+  const c = await Kit.share.card(HL.shareCard(o));
+  const head = new Uint8Array(await c.blob.slice(0, 8).arrayBuffer());
+  const bmp = await createImageBitmap(c.blob);
+  const cv = Object.assign(document.createElement('canvas'), { width: bmp.width, height: bmp.height });
+  const g = cv.getContext('2d'); g.drawImage(bmp, 0, 0);
+  const px = (x, y) => Array.from(g.getImageData(x, y, 1, 1).data.slice(0, 3)).join();
+  const colours = new Set();
+  for (let y = 5; y < bmp.height; y += 37) for (let x = 5; x < bmp.width; x += 37) colours.add(px(x, y));
+  let inked = 0, total = 0;
+  const m = c.layout.mascot;
+  if (m) { const bg = px(3, Math.round(m.y + m.h / 2)); for (let y = m.y; y < m.y + m.h; y += 9) for (let x = m.x; x < m.x + m.w; x += 9) { total++; if (px(x, y) !== bg) inked++; } }
+  const gm = c.canvas.getContext('2d'), out = [];
+  for (const b of c.layout.blocks) for (const l of b.lines) {
+    gm.font = `${b.weight} ${b.size.toFixed(1)}px ${getComputedStyle(document.body).fontFamily}`;
+    const w = gm.measureText(l.text).width;
+    if (w > c.layout.inner + 1 || l.y + b.size / 2 > c.layout.band.y) out.push(`${b.kind} «${l.text}» ${Math.round(w)} > ${c.layout.inner}`);
+  }
+  return { png: Array.from(head).join() === '137,80,78,71,13,10,26,10', w: bmp.width, h: bmp.height, colours: colours.size,
+    mascot: m ? inked / total : 0, cut: out, fits: c.layout.fits, text: c.text, name: c.name, words: c.layout.blocks.flatMap((b) => b.lines.map((l) => l.text)).join(' ') };
+}, opts);
+// The longest realistic tub: two proteins with flavours, the base, fruit, a stabiliser, cocoa, salt and three extras.
+const BIG = { mix: [{ ing: 'bebida-soja', amount: 280 }, { ing: 'total-protein-zero', amount: 45, flavour: 'mowgly-white' }, { ing: 'only-whey-zero', amount: 45, flavour: 'capuccino-vanilla' },
+  { ing: 'platano', amount: 50 }, { ing: 'maizena-potax', amount: 4 }, { ing: 'cacao-puro', amount: 5 }, { ing: 'sal', amount: 0.5 }],
+  extras: [{ ing: 'crema-pistacho', amount: 15 }, { ing: 'avellanas', amount: 10 }, { ing: 'crema-cacahuete', amount: 15 }] };
+await test('share: the card is a PNG of 1080×1350, not blank, with him, the name, the rating, the ingredients and the macros', {}, async (page) => {
+  await hub(page);
+  const r = await readCard(page, { mix: MIX, extras: [], texture: 4, taste: 5, respin: true });
+  assert.ok(r.png, 'a PNG');
+  assert.deepEqual([r.w, r.h], [1080, 1350]);
+  assert.ok(r.colours >= 6, `not blank (${r.colours} colours)`);
+  assert.ok(r.mascot > 0.15, `he is drawn (${Math.round(r.mascot * 100)} % of his box)`);
+  assert.deepEqual(r.cut, [], 'nothing cut');
+  for (const w of ['4.5/5', 'Textura 4 · Sabor 5', 'Bebida', '250 ml', 'Por tarrina:', 'kcal', 'RE-SPIN']) assert.ok(r.words.includes(w), `«${w}» is on it: ${r.words}`);
+  assert.match(r.text, /4\.5\/5[\s\S]*Hazte la tuya en Heladero Loco: https:\/\/grojasv\.github\.io\/heladero-loco\/$/);
+  assert.equal(r.name, 'heladero-loco-share.png');
+  const f = await readCard(page, { mix: MIX, state: 'frozen' });
+  assert.ok(/\d+ g/.test(f.words) && f.words.includes('de proteína por tarrina') && f.words.includes('En el congelador'), `a tub not tasted yet shows its protein: ${f.words}`);
+});
+for (const dark of [false, true]) for (const lang of ['es', 'ca', 'en']) await test(`share: the longest tub still fits (${lang}), with today's costume`, { dark, setup: { lang } }, async (page) => {
+  await hub(page, `${URL_}?season=christmas`);
+  const r = await readCard(page, { ...BIG, texture: 3, taste: 4, respin: true });
+  assert.ok(r.fits, 'it fits');
+  assert.deepEqual(r.cut, []);
+  assert.ok(r.mascot > 0.1, 'he is still there');
+  assert.ok(/\+3 (más|més|more)/.test(r.words) && /Extr/.test(r.words), `the rest is counted: ${r.words}`);
+});
+await test('share: with no navigator.share (GitHub\'s Linux Chrome) Save downloads the image and copies the text; after a rating too', { setup: () => ({ tubs: tubsSeed() }) }, async (page) => {
+  await page.addInitScript(() => {
+    delete Navigator.prototype.share; delete Navigator.prototype.canShare;
+    window.__copied = [];
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (s) => { window.__copied.push(s); } } });
+  });
+  await hub(page);
+  await page.locator('.langs [data-lang=en]').click();
+  await page.goto(`${URL_}#/tub/2`);
+  await page.locator('.share-btn').click();
+  await page.locator('.kit-sh-img').waitFor();
+  assert.equal(await page.locator('.kit-sh-share').count(), 0, 'no Share button where the browser cannot share');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('.kit-sh-save').click()]);
+  assert.equal(dl.suggestedFilename(), 'heladero-loco-share.png');
+  const buf = readFileSync(await dl.path());
+  assert.deepEqual([buf.readUInt32BE(16), buf.readUInt32BE(20)], [1080, 1350], 'the downloaded PNG');
+  await page.locator('.kit-sh-msg:not([hidden])').waitFor();
+  const copied = await page.evaluate(() => window.__copied);
+  assert.equal(copied.length, 1);
+  assert.match(copied[0], /of protein per tub[\s\S]*Per tub: \d+ kcal[\s\S]*Make your own on Heladero Loco: https:\/\/grojasv\.github\.io\/heladero-loco\/$/);
+  // After a rating, the history opens on that tub with its Share button.
+  await page.keyboard.press('Escape');
+  await page.locator('dialog.kit-sheet').waitFor({ state: 'detached' });
+  await page.goto(`${URL_}#/rate/3`);
+  await page.locator('.rate').waitFor();
+  await page.locator('[data-act=rate-set][data-key=texture][data-v="2"]').click();
+  await page.locator('[data-act=rate-set][data-key=taste][data-v="3"]').click();
+  await page.locator('[data-act=rate-save]').click();
+  await page.locator('.reward').click(); // the first rating's badge
+  await page.locator('.just-rated .share-btn').click();
+  await page.locator('.kit-sh-img').waitFor();
+  const [dl2] = await Promise.all([page.waitForEvent('download'), page.locator('.kit-sh-save').click()]);
+  assert.equal(dl2.suggestedFilename(), 'heladero-loco-share.png');
+  await page.waitForFunction(() => window.__copied.length === 2);
+  assert.match(await page.evaluate(() => window.__copied[1]), /2\.5\/5 Texture 2 · Taste 3/);
+  await page.keyboard.press('Escape');
+  await page.goto(`${URL_}#/recipes`);
+  await page.goto(`${URL_}#/history`);
+  await page.locator('.title').waitFor();
+  assert.equal(await page.locator('.just-rated').count(), 0, 'only right after the rating');
+});
+await test('share: where the phone can share files, Share sends the PNG through navigator.share', { setup: () => ({ tubs: tubsSeed() }) }, async (page) => {
+  await page.addInitScript(() => {
+    window.__shared = [];
+    Object.defineProperty(Navigator.prototype, 'canShare', { configurable: true, value: (d) => !!(d && d.files && d.files.length) });
+    Object.defineProperty(Navigator.prototype, 'share', { configurable: true, value: async (d) => { window.__shared.push({ files: (d.files || []).map((f) => [f.name, f.type, f.size]), text: d.text }); } });
+  });
+  await hub(page);
+  await page.goto(`${URL_}#/rate/3`);
+  await page.locator('.share-btn').click();
+  await page.locator('.kit-sh-share:not([disabled])').click();
+  await page.waitForFunction(() => window.__shared.length === 1, null, { timeout: 3000 });
+  const [s] = await page.evaluate(() => window.__shared);
+  assert.deepEqual(s.files.map((f) => f.slice(0, 2)), [['heladero-loco-share.png', 'image/png']]);
+  assert.ok(s.files[0][2] > 20000, 'a real image');
+  assert.match(s.text, /Recién salida de la Ninja/);
+});
+for (const [width, height, text] of [[360, 640, 100], [360, 640, 130], [390, 844, 160], [640, 360, 100]]) for (const dark of [false, true]) {
+  await test('share sheet and the just-rated card fit', { width, height, dark, text, setup: () => ({ tubs: tubsSeed() }) }, async (page) => {
+    await hub(page);
+    await page.goto(`${URL_}#/rate/3`);
+    await page.locator('.rate').waitFor();
+    await page.locator('[data-act=rate-set][data-key=texture][data-v="5"]').click();
+    await page.locator('[data-act=rate-set][data-key=taste][data-v="5"]').click();
+    await page.locator('[data-act=rate-save]').click();
+    await page.locator('.reward').click();
+    await page.locator('.just-rated').waitFor();
+    await fits(page, [...SHELL, '.just-rated', '.just-rated b', '.just-rated .score', '.just-rated .share-btn'], 'just rated');
+    await page.locator('.just-rated .share-btn').click();
+    await page.locator('.kit-sh-img').waitFor();
+    await page.locator('.kit-sh-img').evaluate((img) => img.decode());
+    await fits(page, ['.kit-sheet', '.kit-sh-hint', '.kit-sh-img', '.kit-sh-save'], 'share sheet');
+  });
+}
 
 await browser.close();
 await server.close();

@@ -37,7 +37,6 @@
   HL.copyLine = (slot, m) => `${t('tub')} ${slot + 1} · ${HL.macroLine(m)}`;
   acts['copy-macros'] = async (el) => {
     await HL.copyText(el.dataset.text);
-    play('pop');
     el.textContent = `✓ ${t('copied')}`;
     HL.say(el.dataset.say || 'copied');
   };
@@ -46,7 +45,6 @@
     if (!confirm(t('emptyAsk', { n: slot + 1 }))) return;
     HL.setTub(slot, { state: 'empty' });
     if (draft?.slot === slot) { draft = null; HL.busy(false, 'spin'); }
-    play('pop');
     HL.go('#/');
     setTimeout(() => HL.say('emptied'), 80);
   };
@@ -72,7 +70,8 @@
         <h2 class="sec">${esc(t('contents'))}</h2>
         <section class="card">${contents(tub.mix)}${HL.macroBar(m)}</section>
         <div class="actions">
-          <button type="button" class="btn small ghost" data-act="copy-macros" data-text="${esc(HL.copyLine(slot, m))}">📋 ${esc(t('copyMacros'))}</button>
+          <div class="row center"><button type="button" class="btn small ghost" data-act="copy-macros" data-text="${esc(HL.copyLine(slot, m))}">📋 ${esc(t('copyMacros'))}</button>
+            ${HL.shareBtn?.('tub-share', ` data-slot="${slot}"`) || ''}</div>
           <button type="button" class="btn small vanilla" data-act="spin-anyway" data-slot="${slot}">🌀 ${esc(t('spinAnyway'))}</button>
           <button type="button" class="btn small ghost" data-act="tub-empty" data-slot="${slot}">🗑 ${esc(t('emptyTub'))}</button>
         </div>`;
@@ -88,6 +87,7 @@
 
   // ---------- the machine ----------
   let draft = null; // { slot, extras: [{ ing, amount }] }
+  HL.spinExtras = (slot) => (draft?.slot === slot ? draft.extras : null); // the share card shows the extras chosen so far
   function drawSpin(why) {
     const slot = draft.slot, tub = HL.tubs()[slot];
     const base = HL.macros(tub.mix), total = HL.macros(tub.mix, draft.extras);
@@ -110,7 +110,8 @@
         ${draft.extras.length ? `<p class="muted small">${esc(t('baseLine'))}: ${esc(HL.macroLine(base))}</p>` : ''}
         <details class="what"><summary>${esc(t('contents'))}</summary>${contents(tub.mix)}</details></section>
       <div class="actions">
-        <button type="button" class="btn small ghost" data-act="copy-macros" data-text="${esc(HL.copyLine(slot, total))}">📋 ${esc(t('copyMacros'))}</button>
+        <div class="row center"><button type="button" class="btn small ghost" data-act="copy-macros" data-text="${esc(HL.copyLine(slot, total))}">📋 ${esc(t('copyMacros'))}</button>
+          ${HL.shareBtn?.('tub-share', ` data-slot="${slot}"`) || ''}</div>
         <button type="button" class="btn mint block" data-act="spin-done">🌀 ${esc(t('spunDone'))}</button>
         <button type="button" class="btn small ghost" data-act="tub-empty" data-slot="${slot}">🗑 ${esc(t('emptyTub'))}</button>
       </div>`;
@@ -147,7 +148,7 @@
       if (!machine?.isConnected) return;
       machine.classList.remove('run'); machine.classList.add('done');
       machine.querySelector('.ninja-bay').innerHTML = HL.tubSvg(done, { view: 'spun', progress: 1 }, slot, { k: 's' });
-      play('chime');
+      play('success'); // the lid comes off: ice cream done
     }, calm ? 0 : 1500);
     setTimeout(() => {
       HL.setTub(slot, done);

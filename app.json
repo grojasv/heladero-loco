@@ -37,6 +37,13 @@
       "badges"
     ]
   },
+  "sound": {
+    "timbre": "chime",
+    "jingle": {
+      "notes": "G5:0.5 E5:0.5 C5:0.5 E5:0.5 G5:0.5 C6:1 A5:0.5 G5:0.5 r:0.25 G6:0.75",
+      "tempo": 230
+    }
+  },
   "shelf": {
     "blurb": "A mad scientist helps you build protein ice cream tubs for the Ninja CREAMi and learn which mix works."
   },

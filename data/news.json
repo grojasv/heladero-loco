@@ -1,5 +1,16 @@
 [
   {
+    "id": 9,
+    "version": "0.11.0",
+    "date": "2026-12-05",
+    "emoji": "🎶",
+    "text": {
+      "es": "¡Tengo sintonía propia, como la furgoneta de los helados! Suena al tocarme, cuando clavas la línea de llenado y al valorar una buena tarrina. Y ahora puedes compartir tus tarrinas: toca 📤 Compartir y envía una tarjeta con la receta, la nota y los macros.",
+      "ca": "Tinc sintonia pròpia, com la furgoneta dels gelats! Sona quan em toques, quan encertes la línia d’omplir i quan valores una bona terrina. I ara pots compartir les teves terrines: toca 📤 Comparteix i envia una targeta amb la recepta, la nota i els macros.",
+      "en": "I have my own tune, like the ice cream van! It plays when you tap me, when you hit the fill line and when you rate a good tub. And now you can share your tubs: tap 📤 Share and send a card with the recipe, the rating and the macros."
+    }
+  },
+  {
     "id": 8,
     "version": "0.10.0",
     "date": "2026-12-05",

@@ -26,7 +26,7 @@
       </div>
       <i class="mist m1"></i><i class="mist m2"></i>
       <i class="door l"><b></b><u>❄</u></i><i class="door r"><b></b><u>❄</u></i>`,
-      ms: 2000, layerClass: 'intro', hubClass: '', onSkip: () => play('pop'),
+      ms: 2000, layerClass: 'intro', hubClass: '', onSkip: () => {},
     });
   }
 
@@ -111,7 +111,7 @@
   Kit.secrets.start({
     mascot: '#heroMascot', within: 2200, moves: dance, art: partyArt,
     line: () => HL.line('secret'), say: (text) => HL.say(text),
-    sound: (name) => play(name === 'tada' ? 'jingle' : name),
+    sound: (name) => play(name), // tada: his jingle (Sound maps it); chime: the party's win
   });
 
   HL.fx = { fly, count, reward, intro, calm };

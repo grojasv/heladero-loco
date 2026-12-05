@@ -2,7 +2,7 @@
 // No build step. Feature screens live in their own files and register themselves on window.HL:
 // HL.routes[name] = { render(arg), tab }, HL.acts[name] = (el, event) => …, HL.tabs.push({ … }).
 window.HL = (() => {
-  const VERSION = '0.10.0'; // keep in sync with CHANGELOG.md and CACHE in sw.js
+  const VERSION = '0.11.0'; // keep in sync with CHANGELOG.md and CACHE in sw.js
   const ID = 'heladero-loco', NAME = 'Heladero Loco'; // app.json id and name (kit/tools/app-json.mjs checks them)
   const STORE = 'heladero'; // the localStorage prefix, older than app.json: never rename it, players' data lives under it
   const LANGS = ['es', 'ca', 'en'];
@@ -259,18 +259,17 @@ window.HL = (() => {
   const TUB_ROUTE = { empty: 'build', freezing: 'tub', ready: 'spin', spun: 'rate' };
   acts.tub = (el) => {
     const slot = +el.dataset.slot, name = TUB_ROUTE[tubInfo(tubs()[slot]).view];
-    window.Sound?.play('tap');
     if (routes[name]) go(`#/${name}/${slot + 1}`); else say('soon');
   };
   acts.mascot = (el) => {
     el.classList.remove('wiggle'); void el.offsetWidth; el.classList.add('wiggle');
-    window.Sound?.play('pop');
+    window.Sound?.play('jingle'); // his jingle, the ice-cream van's chime; the line waits for it (Sound.speak)
     say('hello');
   };
   acts.mute = () => {
     window.Sound?.setMuted(!window.Sound.muted);
     renderMute();
-    window.Sound?.play('chime');
+    window.Sound?.play('notice'); // only heard when the sound just came on
   };
   document.addEventListener('click', (e) => {
     const el = e.target.closest('[data-act]');
@@ -296,7 +295,7 @@ window.HL = (() => {
     const fresh = checkReady();
     const el = $('tubs');
     if (el) el.innerHTML = shelvesHtml(tubs());
-    if (fresh) { window.Sound?.play('chime'); say('ready', {}, { pose: 'cheer' }); clearJustReady(); }
+    if (fresh) { window.Sound?.play('notice'); say('ready', {}, { pose: 'cheer' }); clearJustReady(); }
   }, 20000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && current === 'home') route(); });
 

@@ -42,7 +42,18 @@
     recordLine: { es: 'Tu mejor tarrina hasta hoy: {s} sobre 5.', ca: 'La teva millor terrina fins avui: {s} sobre 5.', en: 'Your best tub so far: {s} out of 5.' },
     newBadge: { es: '¡Nueva insignia!', ca: 'Nova insígnia!', en: 'New badge!' },
     topMix: { es: 'Top: {name}', ca: 'Top: {name}', en: 'Top: {name}' },
+    share: { es: 'Compartir', ca: 'Comparteix', en: 'Share' },
+    justRated: { es: 'Acabas de valorarla', ca: 'L’acabes de valorar', en: 'Just rated' },
+    shRated: { es: 'Textura {a} · Sabor {b}', ca: 'Textura {a} · Gust {b}', en: 'Texture {a} · Taste {b}' },
+    shProtein: { es: 'de proteína por tarrina', ca: 'de proteïna per terrina', en: 'of protein per tub' },
+    shPerTub: { es: 'Por tarrina: {k} kcal · P {p} g · H {c} g · G {f} g', ca: 'Per terrina: {k} kcal · P {p} g · H {c} g · G {f} g', en: 'Per tub: {k} kcal · P {p} g · C {c} g · F {f} g' },
+    shMore: { es: '+{n} más', ca: '+{n} més', en: '+{n} more' },
+    shFreezing: { es: 'En el congelador, aún sin probar', ca: 'Al congelador, encara sense tastar', en: 'In the freezer, not tasted yet' },
+    shSpun: { es: 'Recién salida de la Ninja', ca: 'Acabada de sortir de la Ninja', en: 'Fresh out of the Ninja' },
+    shRespin: { es: 'Necesitó RE-SPIN', ca: 'Va necessitar RE-SPIN', en: 'It needed a RE-SPIN' },
   });
+  // The text that goes with a share card: a recipe is made, not played.
+  Kit.strings({ shPlay: { es: 'Hazte la tuya en {name}: {url}', ca: 'Fes-te la teva a {name}: {url}', en: 'Make your own on {name}: {url}' } });
   HL.tabs.push({ id: 'history', hash: '#/history', icon: '🏆', label: 'tabHistory' });
 
   const readLog = () => store.get('log', []);
@@ -131,6 +142,42 @@
     return `<h2 class="sec">🎖 ${esc(t('badges'))} <small class="muted">${have.size}/${BADGES.length}</small></h2>
       <ul class="badges">${BADGES.map((b) => `<li class="${have.has(b.id) ? 'on' : ''}"><span aria-hidden="true">${have.has(b.id) ? b.icon : '🔒'}</span>${esc(t(b.name))}</li>`).join('')}</ul>`; };
 
+  // ---------- the share card (kit/share.js): a tub and its recipe ----------
+  // The name, the rating (or, before it is tasted, its protein), the main ingredients with their amounts and the macros of
+  // the tub (one tub is one serving). From a tub in the freezer, at the machine, at the rating and right after it.
+  // Kit.share.open shows the card first ("this is what you send"); its Share button sends it from a second tap.
+  const fmt1 = (n) => (Math.round(n * 10) % 10 ? n.toFixed(1) : String(Math.round(n)));
+  function shareCard({ mix = [], extras = [], texture, taste, respin, state }) {
+    const m = HL.macros(mix, extras), r0 = HL.r0;
+    const name = (x) => { const i = HL.ing(x.ing), fl = i?.flavours?.find((f) => f.id === x.flavour); return `${HL.ingName(i)}${fl ? ` ${fl.name}` : ''}`; };
+    const big = new Set([...mix].sort((x, y) => y.amount - x.amount).slice(0, 4)); // the main ones: the four biggest, in the tub's order
+    const main = mix.filter((x) => big.has(x)).map((x) => `${name(x)} ${HL.amountText(x)}`);
+    if (mix.length > 4) main.push(t('shMore', { n: mix.length - 4 }));
+    const rated = texture && taste;
+    const lines = [main.join(' · ')];
+    if (extras.length) lines.push(`${t('extras')}: ${extras.map(name).join(', ')}`);
+    lines.push(t('shPerTub', { k: r0(m.kcal), p: r0(m.protein), c: r0(m.carbs), f: r0(m.fat) }));
+    if (rated && respin) lines.push(t('shRespin'));
+    if (!rated) lines.push(t(state === 'spun' ? 'shSpun' : 'shFreezing'));
+    const score = rated ? (texture + taste) / 2 : 0;
+    return {
+      title: mixName(mix),
+      value: rated ? `${fmt1(score)}/5` : `${r0(m.protein)} g`,
+      label: rated ? t('shRated', { a: texture, b: taste }) : t('shProtein'),
+      lines,
+      pose: rated ? (score >= 3 ? 'cheer' : 'mix') : state === 'spun' ? 'cheer' : 'freeze',
+      mascot: (pose) => window.Heladero.svg(pose),
+    };
+  }
+  HL.shareCard = shareCard;
+  HL.shareTub = (o) => Kit.share.open(shareCard(o));
+  HL.shareBtn = (act, attrs = '') => `<button type="button" class="btn small ghost share-btn" data-act="${act}"${attrs}>📤 ${esc(t('share'))}</button>`;
+  acts['tub-share'] = (el) => {
+    const slot = +el.dataset.slot, tub = HL.tubs()[slot]; if (!tub?.mix) return;
+    HL.shareTub({ mix: tub.mix, extras: HL.spinExtras?.(slot) || tub.extras || [], state: tub.state });
+  };
+  acts['log-share'] = (el) => { const e = readLog()[+el.dataset.i]; if (e) HL.shareTub(e); };
+
   // ---------- rate ----------
   // The scoop tower: one scoop per point, texture in pink and taste in mint.
   function tower(texture, taste, fresh) {
@@ -155,7 +202,8 @@
       <section class="card"><p class="mixname">${esc(mixName(tub.mix, tub.extras))}</p>
         ${HL.macroBar(m)}
         <details class="what"><summary>${esc(t('contents'))}</summary>${HL.contents([...(tub.mix || []), ...(tub.extras || [])])}</details>
-        <p class="row end"><button type="button" class="btn small ghost" data-act="copy-macros" data-text="${esc(HL.copyLine(slot, m))}">📋 ${esc(t('copyMacros'))}</button></p></section>
+        <p class="row end"><button type="button" class="btn small ghost" data-act="copy-macros" data-text="${esc(HL.copyLine(slot, m))}">📋 ${esc(t('copyMacros'))}</button>
+          ${HL.shareBtn('tub-share', ` data-slot="${slot}"`)}</p></section>
       <section class="card rate">
         <div class="rate-main"><div><h2>${esc(t('texture'))}</h2>${cones('texture', draft.texture)}
           <h2>${esc(t('taste'))}</h2>${cones('taste', draft.taste)}
@@ -200,7 +248,6 @@
   acts['rate-set'] = (el) => {
     keepInputs();
     draft[el.dataset.key] = +el.dataset.v;
-    play('tick');
     const y = window.scrollY; drawRate(true); window.scrollTo(0, y);
   };
   acts['rate-save'] = () => {
@@ -220,7 +267,9 @@
     const seen = store.get('badges', []), fresh = earned().filter((b) => !seen.includes(b.id));
     if (fresh.length) store.set('badges', [...seen, ...fresh.map((b) => b.id)]);
     draft = null;
-    if (score < 3) play('sad'); else { play('jingle'); sprinkles(); }
+    justRated = entry.at;
+    // A tub finished and rated is his big win: the fanfare that ends on his jingle, then his line (it waits). Below 3, his sad slide.
+    if (score < 3) play('sad'); else { play('win'); sprinkles(); }
     HL.go('#/history');
     setTimeout(() => {
       HL.say(record ? 'record' : score >= 4.5 ? 'rateTop' : score < 3 ? 'rateLow' : 'rateMid');
@@ -244,6 +293,14 @@
   HL.sprinkles = sprinkles;
 
   // ---------- history ----------
+  // Right after a rating, the history opens on that tub with its Share button, until the player leaves the history.
+  let justRated = null;
+  addEventListener('hashchange', () => { if (!/^#\/history/.test(location.hash)) justRated = null; });
+  const justCard = (log) => {
+    const e = log[0]; if (!justRated || e?.at !== justRated) return '';
+    return `<section class="card just-rated"><div><span class="muted">${esc(t('justRated'))}</span><b>${esc(mixName(e.mix, e.extras))}</b></div>
+      <span class="score">${fmt1((e.texture + e.taste) / 2)}<small>/5</small></span>${HL.shareBtn('log-share', ' data-i="0"')}</section>`;
+  };
   const score1 = (n) => n.toFixed(1);
   const MEDAL = ['🥇', '🥈', '🥉'];
   routes.history = {
@@ -256,6 +313,7 @@
       }
       view.innerHTML = `
         <h1 class="title">🏆 ${esc(t('ranking'))}</h1>
+        ${justCard(log)}
         <p class="muted hint">${esc(t('rankingHint'))}</p>
         <div class="list">${rank.map((g, i) => `<article class="card rank${i < 3 ? ` top${i + 1}` : ''}">
           <div class="rank-head"><span class="medal">${MEDAL[i] || `#${i + 1}`}</span><h3>${esc(mixName(g.mix, g.extras))}</h3><span class="score">${score1(g.score)}<small>/5</small></span></div>
@@ -277,10 +335,10 @@
           <button type="button" class="x" data-act="hist-del" data-i="${i}" aria-label="✕">✕</button></li>`).join('')}</ul>`;
     },
   };
-  acts['hist-repeat'] = (el) => { const g = ranking()[+el.dataset.i]; if (g) { play('tap'); HL.startBuild(g.mix); } };
+  acts['hist-repeat'] = (el) => { const g = ranking()[+el.dataset.i]; if (g) HL.startBuild(g.mix); };
   acts['hist-del'] = (el) => {
     if (!confirm(t('delAsk'))) return;
     const log = readLog(); log.splice(+el.dataset.i, 1); store.set('log', log);
-    play('pop'); HL.route();
+    HL.route();
   };
 })();

@@ -73,7 +73,7 @@
     const used = [...HL.data.recipes, ...mine()].map((r) => r.n), next = Math.max(store.get('recipeSeq', 0), ...used) + 1;
     store.set('recipeSeq', next);
     store.set('recipes', [...mine(), { n: next, name, mix: buildDraft.mix.map((x) => ({ ...x })) }]);
-    play('jingle'); HL.say('recipeSaved');
+    play('success'); HL.say('recipeSaved');
   };
   routes.recipes = {
     tab: 'recipes',
@@ -91,12 +91,12 @@
         <p class="center" style="margin-top:16px"><a class="btn small vanilla" href="#/shop">🛒 ${esc(t('shop'))}</a></p>`;
     },
   };
-  acts['recipe-use'] = (el) => { const r = allRecipes()[+el.dataset.i]; if (r) { play('tap'); HL.startBuild(r.mix); } };
+  acts['recipe-use'] = (el) => { const r = allRecipes()[+el.dataset.i]; if (r) HL.startBuild(r.mix); };
   acts['recipe-del'] = (el) => {
     const r = mine().find((x) => x.n === +el.dataset.n);
     if (!r || !confirm(t('delRecipeAsk', { name: r.name }))) return;
     store.set('recipes', mine().filter((x) => x.n !== r.n));
-    play('pop'); HL.route();
+    HL.route();
   };
 
   // ---------- shopping ----------
@@ -122,7 +122,6 @@
     const n = +el.dataset.n;
     counts[n] = Math.max(0, Math.min(30, (counts[n] || 0) + +el.dataset.dir));
     HL.busy(Object.values(counts).some(Boolean), 'shop'); // the counts live only in memory: no update reload while any is set
-    play('tick');
     const y = window.scrollY; drawShop(); window.scrollTo(0, y);
   };
 
@@ -182,12 +181,12 @@
         over[key] = { ...(over[key] || {}), ...fields, n: isNew ? next : over[key].n, name: { es: name }, emoji: $('f-emoji').value.trim() || '🥄', unit: $('f-unit').value, source: 'label' };
       }
       store.set('pantry', over);
-      play('pop'); HL.go('#/pantry');
+      HL.go('#/pantry');
       setTimeout(() => HL.say('saved'), 80);
     });
   }
   routes.pantry = { tab: 'more', render: (arg) => (arg ? renderIngredient(arg) : renderPantry()) };
-  const dropOverride = (id) => { const over = store.get('pantry', {}); delete over[id]; store.set('pantry', over); play('pop'); HL.go('#/pantry'); };
+  const dropOverride = (id) => { const over = store.get('pantry', {}); delete over[id]; store.set('pantry', over); HL.go('#/pantry'); };
   acts['ing-reset'] = (el) => dropOverride(el.dataset.id);
   acts['ing-remove'] = (el) => { if (confirm(t('delIngAsk'))) dropOverride(el.dataset.id); };
 
@@ -234,7 +233,7 @@
       <div class="row"><button type="button" class="btn small mint" data-act="backup-export">⬇️ ${esc(t('export'))}</button>
         <button type="button" class="btn small ghost" data-act="backup-later">${esc(t('later'))}</button></div></section>`;
   });
-  acts['backup-later'] = () => { store.set('backupSnooze', unsaved() + NUDGE_EVERY); play('tap'); HL.route(); };
+  acts['backup-later'] = () => { store.set('backupSnooze', unsaved() + NUDGE_EVERY); HL.route(); };
   function drawSettings() {
     const s = HL.settings(), muted = window.Sound?.muted;
     const row = (label, key, value) => `<li><div><b>${esc(label)}</b></div><span class="stepper"><button type="button" data-act="set-step" data-key="${key}" data-dir="-1">−</button><b>${value}</b><button type="button" data-act="set-step" data-key="${key}" data-dir="1">+</button></span></li>`;
@@ -257,14 +256,14 @@
       s.tubs = Math.min(12, Math.max(1, lastUsed, s.tubs + dir));
     } else s.freezeHours = Math.min(48, Math.max(1, s.freezeHours + dir));
     store.set('settings', s);
-    play('tick'); drawSettings();
+    drawSettings();
   };
   acts['set-sound'] = () => { acts.mute(); drawSettings(); };
   // The home screen's nudge exports straight away (the share sheet on a phone, a download elsewhere).
   acts['backup-export'] = async () => {
     if (!(await Kit.backup.exportFile())) return; // the share sheet was closed: nothing saved
     store.del('backupSnooze');
-    play('pop'); HL.route();
+    play('success'); HL.route();
     setTimeout(() => HL.say('exported'), 80);
   };
 

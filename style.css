@@ -416,3 +416,10 @@ sup { color: var(--pink-dark); font-weight: 800; margin-left: 1px; }
 .backup .kit-bk-hint { margin-top: 0; }
 .backup .kit-row { margin: 10px 0 2px; }
 .btn.kit-bk-export { background: var(--mint); }
+
+/* Share (kit/share.js, 1.3): the button beside Copy macros, and the tub just rated at the top of the history. */
+.row.center { justify-content: center; }
+.just-rated { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.just-rated > div { flex: 1 1 10rem; min-width: 0; display: grid; }
+.just-rated b { font-family: var(--display); font-size: 1.05rem; overflow-wrap: anywhere; }
+.just-rated .share-btn { flex: none; }

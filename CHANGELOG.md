@@ -2,6 +2,19 @@
 
 All notable changes to Heladero Loco. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.11.0] — 2026-12-05
+### Added
+- **His jingle** (kit 1.3 `kit/sound.js`, `app.json` `sound`): an ice-cream van's chime with a mad squeak on top, `G5 E5 C5 E5 G5 C6 A5 G5 · G6` at 230 bpm in the `chime` timbre (about 1.4 s). It plays when you tap El Heladero Loco and when a mix lands right on the fill line; a tub rated 3 or more gets the kit's `win` fanfare, which ends on it. Too much mix and no empty tub play the kit's `error`; a protein bomb, a recipe saved, a backup exported and the lid coming off the Ninja play `success`; a tub turning ready and the sound switched on play `notice`. On Android each comes with a short vibration.
+- **One context, one mute, never over his voice:** the kit's sounds join `sound.js`'s own Web Audio graph (one AudioContext, one master gain). The 🔊 mute silences the kit's sounds, his effects, his voice and the vibration, and cuts what is playing. Nothing sounds before the first tap. A line waits for the sound of its moment (`Sound.speak` waits `Sound.left()`: the kit's sounds and his own effects), so it is always the jingle first, then the line.
+- **Share a tub** (kit 1.3 `kit/share.js`): a 1080×1350 card with El Heladero Loco in today's costume, the mix's name, its rating (or its protein before it is tasted), the four main ingredients with their amounts, the extras, the macros per tub and a RE-SPIN note, with the app's name and address. 📤 Compartir sits beside Copiar macros on a tub in the freezer, at the machine and at the rating, and on the tub you just rated at the top of the history. The card is shown first, then Share (where the phone can) or Save image.
+- `.github/workflows/kit-update.yml` (the skeleton's, unchanged): newer kits install themselves when the tests pass.
+
+### Changed
+- **RV Labs kit 1.2.1 → 1.3.0** (`kit/sound.js`, `kit/share.js` and `kit/tools/release.mjs` are new; the two modules load in `index.html` and are in `SHELL`).
+- **Moments only:** ordinary taps are silent now (a tub, an ingredient, a stepper, a flavour, a rating cone, a recipe, Repeat, delete, the intro skip, Settings). His own tap, tick, plop, pop, jingle, chime and oops effects are gone, replaced by the kit's palette where they marked a moment; he keeps the frost (a tub into the freezer), the Ninja's whirr and the sad slide for a tub rated below 3, which are the lab's character. The five-tap secret plays his jingle and the party the kit's win.
+- `scripts/test-browser.mjs`: the sounds (nothing before the first tap, the jingle and its vibration on a tap on him and the line after it, the fill line, too much mix, the rated tub, ordinary taps silent, muted silent and still, no Web Audio) and the share card (a 1080×1350 PNG, not blank, him on it, every word of the longest tub fits in ES/CA/EN, light and dark, with the Santa hat; Save without `navigator.share`; Share with it; the sheet and the just-rated card at 360×640, 130 %, 160 % and landscape). `ONLY=<words>` runs only the tests named so.
+- Service worker cache `heladero-loco-0.11.0`.
+
 ## [0.10.0] — 2026-12-05
 ### Added
 - **His own recorded voice:** El Heladero Loco now says his lines aloud with a recorded Spanish voice (Piper `es_ES-sharvard-medium`, speaker 0, at 1.15×: the same model as El Titán, much quicker, for a lively, slightly mad ice cream maker). 91 clips, one per sentence, about 1 MB in `speech/es/`, listed in `speech/manifest.json`; they download in the background and play offline. Catalan and English, and anything not recorded, are read by the phone's best voice (a little high and quick, as before). Through `kit/speech.js` (`Sound.speak`).

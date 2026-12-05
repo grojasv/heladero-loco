@@ -84,7 +84,6 @@
       if (i.flavours?.length) item.flavour = i.flavours.find((f) => f.id === lastFlavour()[i.id])?.id || i.flavours[0].id;
       target.list.push(item);
     }
-    play(have ? 'tick' : 'plop');
     const from = el.getBoundingClientRect();
     target.onChange('add', i);
     HL.fx?.fly(i.emoji, from);
@@ -93,18 +92,18 @@
     const x = target?.list.find((y) => y.ing === el.dataset.ing), i = HL.ing(el.dataset.ing); if (!x || !i) return;
     const next = +(x.amount + i.step * +el.dataset.dir).toFixed(2);
     if (next <= 0) return acts['ing-del'](el);
-    x.amount = next; play('tick');
+    x.amount = next;
     target.onChange('step', i);
   };
   acts['ing-del'] = (el) => {
     if (!target) return;
     const at = target.list.findIndex((y) => y.ing === el.dataset.ing); if (at < 0) return;
-    target.list.splice(at, 1); play('pop');
+    target.list.splice(at, 1);
     target.onChange('del');
   };
   acts['ing-flavour'] = (el) => {
     const x = target?.list.find((y) => y.ing === el.dataset.ing); if (!x) return;
-    x.flavour = el.dataset.flavour; play('tap');
+    x.flavour = el.dataset.flavour;
     store.set('lastFlavour', { ...lastFlavour(), [x.ing]: x.flavour });
     target.onChange('flavour');
   };
@@ -120,7 +119,7 @@
   // HL.startBuild(mix) opens the builder on the first empty tub with that mix loaded. Returns false if none is empty.
   HL.startBuild = (mix) => {
     const slot = HL.tubs().findIndex((x) => x.state === 'empty');
-    if (slot < 0) { play('oops'); HL.say('noEmpty'); return false; }
+    if (slot < 0) { play('error'); HL.say('noEmpty'); return false; }
     draft = { slot, mix: clone(mix), count: 1 };
     HL.go(`#/build/${slot + 1}`);
     return true;
@@ -169,9 +168,10 @@
     HL.busy(draft.mix.length > 0, 'build'); // a mix that is not in the freezer yet lives only here: no update reload
     // His reactions, once each time the mix crosses a mark: over the fill line, right on it, a protein bomb.
     const over = vol > HL.FILL_ML, isFull = full(), isStrong = strong();
-    if (over && !wasOver) { play('oops'); HL.say('overfill'); }
-    else if (isFull && !wasFull) HL.say('full', {}, { pose: 'cheer' });
-    else if (isStrong && !wasStrong && !over) HL.say('strong', {}, { pose: 'cheer' });
+    // Each sound comes first and the line waits for it (Sound.speak): right on the fill line is a win, his jingle.
+    if (over && !wasOver) { play('error'); HL.say('overfill'); }
+    else if (isFull && !wasFull) { play('jingle'); HL.say('full', {}, { pose: 'cheer' }); }
+    else if (isStrong && !wasStrong && !over) { play('success'); HL.say('strong', {}, { pose: 'cheer' }); }
     wasOver = over; wasFull = isFull; wasStrong = isStrong;
   }
   routes.build = {
@@ -189,15 +189,15 @@
       if (fresh) HL.say('build');
     },
   };
-  acts['build-clear'] = () => { draft.mix.length = 0; play('pop'); draw('del'); HL.say('cleared'); };
+  acts['build-clear'] = () => { draft.mix.length = 0; draw('del'); HL.say('cleared'); };
   acts['build-load'] = (el) => {
     const l = HL.loaders.flatMap((f) => f()).filter((x) => x.mix?.length)[+el.dataset.i]; if (!l) return;
     draft.mix.splice(0, draft.mix.length, ...clone(l.mix).map(({ ing, amount, flavour }) => (flavour ? { ing, amount, flavour } : { ing, amount })));
-    play('plop'); draw('add');
+    draw('add');
   };
   acts['build-count'] = (el) => {
     draft.count = Math.min(Math.max(1, emptySlots().length), Math.max(1, draft.count + +el.dataset.dir));
-    play('tick'); draw();
+    draw();
   };
   acts['build-freeze'] = () => {
     if (!draft?.mix.length) return;
