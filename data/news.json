@@ -1,0 +1,46 @@
+[
+  {
+    "id": 4,
+    "version": "0.8.0",
+    "date": "2026-12-05",
+    "emoji": "📰",
+    "text": {
+      "es": "¡Estrenamos novedades! Aquí te cuento lo nuevo de cada versión. Y la app se pone al día sola, sin cortarte a media tarrina.",
+      "ca": "Estrenem novetats! Aquí t’explico què hi ha de nou a cada versió. I l’app s’actualitza sola, sense tallar-te a mitja terrina.",
+      "en": "What’s new is here! I’ll tell you what each version brings. And the app now updates itself, never halfway through a tub."
+    }
+  },
+  {
+    "id": 3,
+    "version": "0.7.0",
+    "date": "2026-11-13",
+    "emoji": "🧊",
+    "text": {
+      "es": "¡El laboratorio ahora es un congelador! Las tarrinas enseñan lo que llevan, la Ninja ruge al procesar y hay récords e insignias que ganar.",
+      "ca": "El laboratori ara és un congelador! Les terrines mostren què porten, la Ninja rugeix quan processa i hi ha rècords i insígnies per guanyar.",
+      "en": "The lab is now a freezer! Tubs show what is inside, the Ninja roars as it spins, and there are records and badges to win."
+    }
+  },
+  {
+    "id": 2,
+    "version": "0.6.0",
+    "date": "2026-11-12",
+    "emoji": "🔬",
+    "text": {
+      "es": "Nuevo «Qué funciona» en el Historial: descubre qué proteína, sabor o extra te da mejor nota. Y te aviso cuando toque copia de seguridad.",
+      "ca": "Nou «Què funciona» a l’Historial: descobreix quina proteïna, gust o extra et dona millor nota. I t’aviso quan toqui fer còpia de seguretat.",
+      "en": "New “What works” in History: find out which protein, flavour or extra scores best. And I remind you when a backup is due."
+    }
+  },
+  {
+    "id": 1,
+    "version": "0.5.0",
+    "date": "2026-11-12",
+    "emoji": "📖",
+    "text": {
+      "es": "Recetas, lista de la compra, una despensa que corriges con tus etiquetas y guías para arreglar el helado arenoso. ¡El laboratorio crece!",
+      "ca": "Receptes, llista de la compra, un rebost que corregeixes amb les teves etiquetes i guies per arreglar el gelat sorrenc. El laboratori creix!",
+      "en": "Recipes, a shopping list, a pantry you correct from your own labels, and guides to fix crumbly ice cream. The lab grows!"
+    }
+  }
+]

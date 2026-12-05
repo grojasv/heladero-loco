@@ -100,7 +100,7 @@ const tubsSeed = () => [
 
 // ---------- every screen at both phone sizes, light and dark ----------
 for (const [width, height] of [[320, 568], [390, 844]]) for (const dark of [false, true]) {
-  await test('screens fit: freezer, builder, tub, machine, rating, history, recipes, more and its pages, changelog', { width, height, dark, setup: () => ({ tubs: tubsSeed() }) }, async (page) => {
+  await test('screens fit: freezer, builder, tub, machine, rating, history, recipes, more and its pages, What\'s new, changelog', { width, height, dark, setup: () => ({ tubs: tubsSeed() }) }, async (page) => {
     await hub(page);
     await fits(page, [...SHELL, '.hero', '.mascot', '.bubble', '.frz', '.counts', '.tub', '.tub-state', '.tub-sub', '#installBtn'], 'freezer');
     await clearOfNav(page, 'freezer');
@@ -132,6 +132,13 @@ for (const [width, height] of [[320, 568], [390, 844]]) for (const dark of [fals
       await page.locator(wait).first().waitFor();
       await fits(page, [...SHELL, ...sels], hash);
       await clearOfNav(page, hash);
+    }
+    for (const l of ['es', 'ca', 'en']) {
+      await page.locator(`.langs [data-lang=${l}]`).click();
+      await page.goto(`${URL_}#/news`);
+      await page.locator('.news li').first().waitFor();
+      await fits(page, [...SHELL, '.title', '.news li', '.news-emoji', '.news p', 'a[href="#/changelog"]'], `What's new (${l})`);
+      await clearOfNav(page, `What's new (${l})`);
     }
     await page.goto(`${URL_}#/changelog`);
     await page.locator('#clog h3').first().waitFor();
@@ -224,14 +231,24 @@ await test('tubs: fill, freeze, the freezer counts it, the machine, rate, histor
 });
 
 // ---------- the shell ----------
-await test('shell: footer, changelog, mute, install help, the mascot talks', {}, async (page) => {
+await test('shell: footer, What\'s new, changelog, mute, install help, the mascot talks', {}, async (page) => {
   await hub(page);
   const lab = page.locator('.foot .ver a.lab');
   assert.equal(await lab.getAttribute('href'), 'https://rvlabs.app/');
   assert.ok((await page.locator('.foot .ver').innerText()).includes(`v${VERSION}`), 'the footer shows the version');
-  await page.locator('.foot .ver a[href="#/changelog"]').click();
+  assert.equal(await page.locator('.foot .dot').count(), 0, 'a first visit has no news to mark');
+  await page.locator('.langs [data-lang=en]').click();
+  await page.locator('.foot .ver a[href="#/news"]').click();
+  await page.locator('.news li').first().waitFor();
+  assert.match(await page.locator('.title').innerText(), /What’s new/);
+  assert.match(await page.locator('.news li').first().innerText(), new RegExp(`v${VERSION.replace(/\./g, '\\.')}[\\s\\S]*updates itself`), 'the newest entry first, for players, in English');
+  await page.locator('a[href="#/changelog"]').click();
   await page.locator('#clog h3').first().waitFor();
   assert.match(await page.locator('#clog').innerText(), new RegExp(VERSION.replace(/\./g, '\\.')), 'the changelog shows this version');
+  await page.locator('.back').click();
+  await page.locator('.news').waitFor(); // the changelog goes back to What's new
+  await page.locator('.langs [data-lang=es]').click();
+  assert.match(await page.locator('.title').innerText(), /Novedades/);
   await page.goto(URL_);
   await page.locator('#tubs').waitFor();
   assert.equal(await page.locator('#muteBtn').getAttribute('aria-pressed'), 'true');
@@ -244,6 +261,23 @@ await test('shell: footer, changelog, mute, install help, the mascot talks', {},
   assert.ok(await page.locator('#installHelp').isVisible(), 'the install help shows when the browser cannot prompt');
   await page.locator('#heroMascot').click();
   assert.ok((await page.locator('#bubble').innerText()).trim().length > 0, 'a tap on the mascot gets a line');
+});
+
+await test('What\'s new: a player from before it gets a dot and the mascot names the version; once seen, the dot goes', { setup: { lang: 'es', tubs: [] } }, async (page) => {
+  await hub(page);
+  assert.equal(await page.locator('.foot .dot').count(), 1, 'the footer marks the news');
+  await page.waitForFunction((v) => document.getElementById('bubble')?.textContent.includes(v), VERSION, { timeout: 4000 });
+  assert.match(await page.locator('#bubble').innerText(), /novedades/, 'the mascot says which version is running');
+  assert.equal(await stored(page, 'lastVersion'), VERSION);
+  await page.locator('.foot .ver a[href="#/news"]').click();
+  await page.locator('.news li').first().waitFor();
+  assert.equal(await page.locator('.foot .dot').count(), 0, 'seen news lose the dot');
+  await page.goto(URL_);
+  await page.reload();
+  await page.locator('#tubs').waitFor();
+  await page.waitForTimeout(800);
+  assert.equal(await page.locator('.foot .dot').count(), 0, 'and stay seen');
+  assert.doesNotMatch(await page.locator('#bubble').innerText(), new RegExp(VERSION.replace(/\./g, '\\.')), 'the version is named once');
 });
 
 // ---------- updates and offline (a real service worker) ----------

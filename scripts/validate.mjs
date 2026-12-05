@@ -1,5 +1,6 @@
 // Checks the data, the version and the shell: node scripts/validate.mjs (the first step of npm test)
-// - data/*.json: unique numbers, all 3 languages, macros present, recipes that only use known ingredients, short spoken lines
+// - data/*.json: unique numbers, all 3 languages, macros present, recipes that only use known ingredients, short spoken lines,
+//   What's new entries (newest first, each one a release in CHANGELOG.md)
 // - one version in app.js, the newest CHANGELOG.md entry and the service worker's cache name (heladero-loco-<version>)
 // - every file in the service worker's SHELL exists, and every file index.html loads is in SHELL
 // - index.html has the tags in the RV Labs conventions, the manifest is complete, and icons/og.png is 1200 × 630
@@ -78,6 +79,18 @@ if (JSON.parse(file('package.json')).name !== ID) err(`package.json name != ${ID
 const headScript = html.match(/<script>([\s\S]*?)<\/script>[\s\S]*<\/head>/)?.[1] || '';
 if (!headScript.includes(`'${ID}.intro'`)) err(`index.html: the <head> script must decide the intro, with the key '${ID}.intro'`);
 
+// ---------- What's new (data/news.json): for players, all 3 languages, newest first, each one a real release ----------
+const news = read('news.json', null);
+if (!Array.isArray(news) || !news.length) err('data/news.json: missing or empty');
+(news || []).forEach((n, i) => {
+  const w = `news ${n.id}`;
+  if (!Number.isInteger(n.id) || (i && n.id >= news[i - 1].id)) err(`${w}: ids must be whole numbers, newest (highest) first`);
+  if (!releases.includes(n.version)) err(`${w}: version ${n.version} is not in CHANGELOG.md`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(n.date || '')) err(`${w}: date must be YYYY-MM-DD`);
+  if (!n.emoji) err(`${w}: no emoji`);
+  tri(n.text, `${w} text`);
+});
+
 // ---------- the service worker's file list ----------
 const shell = JSON.parse(`[${sw.match(/const SHELL = \[([\s\S]*?)\];/)?.[1].replace(/'/g, '"') || ''}]`);
 if (!shell.length) err('sw.js: no SHELL list');
@@ -122,4 +135,4 @@ for (const i of manifest.icons || []) if (!existsSync(join(root, i.src))) err(`m
 if (!(manifest.icons || []).some((i) => i.purpose === 'maskable')) err('manifest: no maskable icon');
 
 if (errors.length) { console.error(errors.join('\n')); console.error(`\n${errors.length} problem(s)`); process.exit(1); }
-console.log(`validate: ok (version ${VERSION}, ${Object.keys(ingredients).length} ingredients, ${recipes.length} recipes, ${Object.keys(read('lines.json', {})).length} line pools, ${shell.length} shell files)`);
+console.log(`validate: ok (version ${VERSION}, ${Object.keys(ingredients).length} ingredients, ${recipes.length} recipes, ${Object.keys(read('lines.json', {})).length} line pools, ${news?.length || 0} news, ${shell.length} shell files)`);

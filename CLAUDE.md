@@ -10,6 +10,7 @@ Phone-first app to build protein ice cream tubs for the Ninja CREAMi NC302EU: in
 - `mascot.js`: the mascot as SVG (`Heladero.svg(pose)`, `Heladero.head()`), UMD so `scripts/make-icons.mjs` can reuse it.
 - `sound.js`: `Sound.play(name)` (Web Audio, no files) and `Sound.speak(text, lang)` (Web Speech). One mute for both.
 - `data/ingredients.json`, `data/recipes.json`, `data/guides.json`, `data/lines.json`: all the content. Schemas are in `SPEC.md`.
+- `data/news.json`: What's new (`#/news`, from the footer), for players, in the mascot's voice, newest first. Add an entry only when a player would notice the change; its `version` must be in `CHANGELOG.md`. The technical `CHANGELOG.md` is shown at `#/changelog`, linked from What's new.
 - `raw/`: Guille's private source material (a Gemini chat). **Gitignored. Never commit or publish it.**
 
 ## Content rules

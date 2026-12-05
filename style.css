@@ -260,6 +260,15 @@ sup { color: var(--pink-dark); font-weight: 800; margin-left: 1px; }
 .field input, .field textarea, .field select { font: 600 1rem var(--body); color: var(--ink); background: var(--bg); border: 2px solid var(--edge); border-radius: 12px; padding: 8px 10px; width: 100%; }
 .center { text-align: center; margin: 0; }
 .hint { margin: -4px 0 12px; font-size: 0.85rem; }
+
+/* What's new: one card per entry, the emoji in a candy-coloured tile; a dot in the footer for unseen news */
+.news { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 12px; }
+.news li { display: grid; grid-template-columns: 46px 1fr; gap: 12px; align-items: start; }
+.news-emoji { width: 46px; height: 46px; display: grid; place-items: center; font-size: 1.5rem; border: 2.5px solid var(--edge); border-radius: 14px; background: var(--mint); box-shadow: 2px 2px 0 var(--edge); }
+.news li:nth-child(4n + 2) .news-emoji { background: var(--pink); } .news li:nth-child(4n + 3) .news-emoji { background: var(--vanilla); } .news li:nth-child(4n) .news-emoji { background: var(--sky); }
+.news small { font-weight: 800; color: var(--pink-dark); letter-spacing: 0.02em; }
+.news p { margin: 2px 0 0; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--pink-dark); border: 1.5px solid var(--edge); margin-left: 5px; vertical-align: 1px; }
 .list { display: grid; gap: 12px; }
 .rank-head { display: flex; align-items: center; gap: 8px; }
 .rank-head h3 { flex: 1; font-size: 1.02rem; min-width: 0; }

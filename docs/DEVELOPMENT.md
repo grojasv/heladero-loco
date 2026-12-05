@@ -7,7 +7,7 @@ The app is plain HTML, CSS and JavaScript, with no build step.
 - `builder.js`, `spin.js`, `history.js`, `more.js`: the feature screens.
 - `fx.js`: effects only (the intro, flying ingredients, rolling numbers, the reward card).
 - `mascot.js`: El Heladero Loco (SVG). `sound.js`: effects and voice.
-- `data/`: ingredients, recipes, guides and the mascot's lines.
+- `data/`: ingredients, recipes, guides, the mascot's lines and What's new (`news.json`).
 - `scripts/`: `make-icons.mjs` (app icons and `docs/mascot.svg` from the mascot), `validate.mjs` (data, version and shell checks), `test-browser.mjs` (the app in real Chrome) and `serve.mjs` (a small local server).
 - `docs/`: the README images (`mascot.svg`, `phones.png`) and this page.
 

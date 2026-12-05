@@ -69,7 +69,7 @@ clock, not stored. The 24 h is a setting.
 - **Shopping:** pick the recipes and number of tubs; get the total of each ingredient.
 - **Pantry:** the ingredient list (`I<n>`), with add and edit.
 - **Guides:** layer separation, crumbly texture, the mix-in tunnel, the no-wash flavour order for a batch.
-- **Settings:** number of tubs, freeze hours, export, import. Footer: version and changelog link.
+- **Settings:** number of tubs, freeze hours, export, import. Footer: version and What's new (`data/news.json`, since 0.8.0), which links to the technical changelog.
 
 ## Data
 

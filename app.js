@@ -25,11 +25,13 @@ window.HL = (() => {
     disclaimer: { es: 'Macros calculados con datos de etiqueta. No es consejo nutricional.', ca: 'Macros calculats amb dades d’etiqueta. No és consell nutricional.', en: 'Macros computed from label data. Not nutrition advice.' },
     install: { es: 'Instala la app', ca: 'Instal·la l’app', en: 'Install the app' },
     installOther: { es: 'Abre el menú del navegador (⋮) y elige «Instalar aplicación».', ca: 'Obre el menú del navegador (⋮) i tria «Instal·la l’aplicació».', en: 'Open the browser menu (⋮) and choose “Install app”.' },
-    changelog: { es: 'Novedades', ca: 'Novetats', en: 'What’s new' },
+    news: { es: 'Novedades', ca: 'Novetats', en: 'What’s new' },
+    newsHint: { es: 'Lo último que ha salido del laboratorio.', ca: 'El darrer que ha sortit del laboratori.', en: 'The latest out of the lab.' },
+    changelog: { es: 'Registro técnico de cambios', ca: 'Registre tècnic de canvis', en: 'Technical changelog' },
     mute: { es: 'Sonido', ca: 'So', en: 'Sound' },
     hello: { es: '¡Bienvenido al laboratorio, maestro del frío!', ca: 'Benvingut al laboratori, mestre del fred!', en: 'Welcome to the lab, master of the cold!' },
     soon: { es: 'Esa máquina aún no está montada. ¡Pronto!', ca: 'Aquesta màquina encara no està muntada. Aviat!', en: 'That machine is not built yet. Soon!' },
-    updated: { es: '¡Versión {v}, recién salida del laboratorio!', ca: 'Versió {v}, acabada de sortir del laboratori!', en: 'Version {v}, fresh out of the lab!' },
+    updated: { es: '¡Versión {v}, recién salida del laboratorio! Mira las novedades.', ca: 'Versió {v}, acabada de sortir del laboratori! Mira les novetats.', en: 'Version {v}, fresh out of the lab! See what’s new.' },
     kcal: { es: 'kcal', ca: 'kcal', en: 'kcal' },
     mP: { es: 'P', ca: 'P', en: 'P' },
     mC: { es: 'C', ca: 'C', en: 'C' },
@@ -64,7 +66,7 @@ window.HL = (() => {
   const num = (p, n) => (n ? `<span class="num">${p}${n}</span>` : '');
 
   // ---------- data ----------
-  const data = { ingredients: {}, recipes: [], guides: [], lines: {} };
+  const data = { ingredients: {}, recipes: [], guides: [], lines: {}, news: [] };
   // The pantry: seeded ingredients with Guille's own additions and edits laid over them (SPEC § Data).
   function pantry() {
     const over = store.get('pantry', {});
@@ -327,7 +329,7 @@ window.HL = (() => {
     foot.innerHTML = `<p>${esc(t('disclaimer'))}</p>
       ${standalone ? '' : `<button class="btn small" id="installBtn" type="button">📲 ${esc(t('install'))}</button>
       <p class="install-help" id="installHelp" hidden>${esc(t('installOther'))}</p>`}
-      <p class="ver"><a href="#/changelog">Heladero Loco v${VERSION} · ${esc(t('changelog'))}</a> · <a class="lab" href="https://rvlabs.app/">RV Labs</a></p>`;
+      <p class="ver"><a href="#/news">Heladero Loco v${VERSION} · ${esc(t('news'))}${unseenNews() ? '<i class="dot" aria-hidden="true"></i>' : ''}</a> · <a class="lab" href="https://rvlabs.app/">RV Labs</a></p>`;
     $('installBtn')?.addEventListener('click', async () => {
       if (!installEvent) { $('installHelp').hidden = !$('installHelp').hidden; return; }
       installEvent.prompt();
@@ -343,11 +345,28 @@ window.HL = (() => {
     b.setAttribute('aria-pressed', m ? 'true' : 'false');
   }
 
-  // The changelog page: CHANGELOG.md rendered with a very small Markdown subset (headings, bullets, bold, code).
+  // What's new (data/news.json): short, for players, in the mascot's voice. The footer leads here, and this page to the changelog.
+  // News the player has not seen yet get a dot in the footer. A first visit counts everything as seen.
+  const latestNews = () => data.news.reduce((m, n) => Math.max(m, n.id), 0);
+  const unseenNews = () => latestNews() > store.get('newsSeen', 0);
+  routes.news = {
+    tab: 'home',
+    render() {
+      store.set('newsSeen', latestNews());
+      renderFoot();
+      view.innerHTML = `<a class="back" href="#/">${esc(t('back'))}</a>
+        <h1 class="title">📰 ${esc(t('news'))}</h1><p class="muted hint">${esc(t('newsHint'))}</p>
+        <ul class="news">${data.news.map((n) => `<li class="card"><span class="news-emoji" aria-hidden="true">${esc(n.emoji)}</span>
+          <div><small>v${esc(n.version)} · ${esc(dateFmt(`${n.date}T12:00`, { day: 'numeric', month: 'short', year: 'numeric' }))}</small><p>${esc(t(n.text))}</p></div></li>`).join('')}</ul>
+        <p class="center"><a class="btn small ghost" href="#/changelog">🧾 ${esc(t('changelog'))}</a></p>`;
+    },
+  };
+
+  // The technical changelog: CHANGELOG.md rendered with a very small Markdown subset (headings, bullets, bold, code).
   routes.changelog = {
     tab: 'home',
     render() {
-      view.innerHTML = `<a class="back" href="#/">${esc(t('back'))}</a><article class="card prose" id="clog"><p class="muted">…</p></article>`;
+      view.innerHTML = `<a class="back" href="#/news">${esc(t('back'))}</a><article class="card prose" id="clog"><p class="muted">…</p></article>`;
       fetch('CHANGELOG.md', { cache: 'no-cache' }).then((r) => r.text()).then((md) => {
         const inline = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>').replace(/\[(.+?)\]\((https?:[^)]+)\)/g, '$1');
         let html = '', inList = false;
@@ -419,10 +438,12 @@ window.HL = (() => {
   const get = (f, d) => fetch(`data/${f}`, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(f); return r.json(); }).catch(() => d);
   // Runs after every script has registered its routes.
   window.addEventListener('DOMContentLoaded', () => {
-    Promise.all([get('lines.json', {}), get('ingredients.json', {}), get('recipes.json', []), get('guides.json', [])])
-      .then(([lines, ingredients, recipes, guides]) => {
-        Object.assign(data, { lines, ingredients, recipes, guides });
+    Promise.all([get('lines.json', {}), get('ingredients.json', {}), get('recipes.json', []), get('guides.json', []), get('news.json', [])])
+      .then(([lines, ingredients, recipes, guides, news]) => {
+        Object.assign(data, { lines, ingredients, recipes, guides, news });
         const returning = store.get('lang') != null; // setLang saves it, so only a player who opened the app before has it
+        // Nothing is news to a new player. A player from before 0.8.0 (no newsSeen yet) gets the newest entry as news.
+        if (store.get('newsSeen') == null) store.set('newsSeen', returning ? latestNews() - 1 : latestNews());
         loaded = true;
         setLang(lang);
         if (justUpdated(returning)) setTimeout(() => say('updated', { v: VERSION }, { quiet: true, pose: 'cheer' }), $('intro') ? 2400 : 600);
