@@ -41,6 +41,9 @@ window.HL = (() => {
   // ---------- storage (kit/core.js): JSON values under heladero.* ----------
   Kit.config({ id: ID, name: NAME, version: VERSION, prefix: STORE });
   const store = Kit.store(STORE);
+  // Seasonal costumes (kit/season.js, app.json costume): a Santa hat in December, a witch hat at Halloween, and so on,
+  // on every big mascot the app draws (the hero, the intro, the reward card). ?season=christmas forces one, ?season=none none.
+  Kit.season.start();
   const settings = () => ({ ...DEFAULTS, ...store.get('settings', {}) });
 
   // ---------- language (kit/i18n.js): the saved choice, else the phone's language, else ES ----------

@@ -13,5 +13,30 @@
   "repo": "https://github.com/grojasv/heladero-loco",
   "prefix": "heladero",
   "birthday": "11-12",
-  "shelf": { "blurb": "A mad scientist helps you build protein ice cream tubs for the Ninja CREAMi and learn which mix works." }
+  "shelf": { "blurb": "A mad scientist helps you build protein ice cream tubs for the Ninja CREAMi and learn which mix works." },
+  "costume": {
+    "into": ".hl-head",
+    "ink": "#2b2140",
+    "stroke": 3,
+    "mode": "on",
+    "head": { "x": 0, "y": -27, "w": 84, "tilt": -6 },
+    "eyes": { "x": 0, "y": -8, "w": 70 },
+    "targets": ".mascot svg, .intro-mascot svg, .reward-head svg",
+    "seasons": {
+      "birthday": {
+        "head": { "y": -36, "w": 68, "tilt": -4 }
+      },
+      "newyear": {
+        "head": { "y": -36, "w": 68, "tilt": -4 }
+      },
+      "santjordi": {
+        "head": { "x": -18, "y": -48, "w": 62, "tilt": 0 }
+      }
+    },
+    "preview": {
+      "scripts": ["mascot.js"],
+      "svg": "Heladero.svg(pose)",
+      "poses": ["idle", "cheer", "mix", "freeze"]
+    }
+  }
 }
