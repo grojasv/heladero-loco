@@ -74,7 +74,9 @@ if (!/^\d+\.\d+\.\d+$/.test(VERSION || '')) err(`app.js: VERSION ${VERSION} is n
 if (releases[0] !== VERSION) err(`app.js VERSION ${VERSION} != newest CHANGELOG.md entry ${releases[0]} (heading: ## [x.y.z] — YYYY-MM-DD)`);
 if (CACHE !== `${ID}-${VERSION}`) err(`sw.js CACHE ${CACHE} != ${ID}-${VERSION}`);
 if (JSON.parse(file('package.json')).name !== ID) err(`package.json name != ${ID}`);
-if (!file('fx.js').includes(`'${ID}.intro'`)) err(`fx.js: the intro key must be '${ID}.intro'`);
+// The intro is decided by a small script in <head>, before the first paint, with the key '<repo>.intro'.
+const headScript = html.match(/<script>([\s\S]*?)<\/script>[\s\S]*<\/head>/)?.[1] || '';
+if (!headScript.includes(`'${ID}.intro'`)) err(`index.html: the <head> script must decide the intro, with the key '${ID}.intro'`);
 
 // ---------- the service worker's file list ----------
 const shell = JSON.parse(`[${sw.match(/const SHELL = \[([\s\S]*?)\];/)?.[1].replace(/'/g, '"') || ''}]`);

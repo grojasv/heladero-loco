@@ -1,6 +1,6 @@
 // The app in a real browser (Google Chrome through playwright-core): node scripts/test-browser.mjs (part of npm test)
 // Needs `npm install` once (dev tooling only: the app itself has no dependencies) and Google Chrome.
-// Covers what the app does today: it loads with no page errors, the intro (plays, a tap skips it, no replay in the same
+// Covers what the app does today: it loads with no page errors, the intro (plays with no flash of the freezer, a tap skips it, no replay in the same
 // session, ?intro forces it, never on a deep link, off with reduced motion), the language switch, the tub cycle
 // (fill, freeze, spin, rate, history), the other tabs and screens, the footer, mute and install help, the service worker
 // (cache named after the version, offline), and that nothing is cut off at 320×568 and 390×844 in light and dark.
@@ -29,7 +29,12 @@ async function test(name, { width = 390, height = 844, dark = false, motion = 'n
   page.on('console', (m) => { if (m.type() === 'error' && !/fonts\.(googleapis|gstatic)\.com/.test(m.location()?.url || '')) errors.push(m.text()); });
   page.on('dialog', (d) => d.accept());
   // Muted, so the test makes no noise (sound.js keeps '1'/'0'); `setup` seeds other keys (JSON) on the first load only.
+  // The first-paint probe records what the first frame would show.
   await page.addInitScript(([s, seed]) => {
+    requestAnimationFrame(() => {
+      const top = document.querySelector('.top');
+      window.__firstFrame = { intro: document.documentElement.classList.contains('intro-on'), hubShown: !!top && getComputedStyle(top).visibility !== 'hidden' };
+    });
     if (sessionStorage.getItem('test.init')) return;
     sessionStorage.setItem('test.init', '1');
     localStorage.setItem(`${s}.mute`, '1');
@@ -132,10 +137,13 @@ for (const [width, height] of [[320, 568], [390, 844]]) for (const dark of [fals
 }
 
 // ---------- the intro ----------
-await test('intro: plays on open, a tap skips it, no replay in the session, ?intro forces it, the freezer works after', {}, async (page) => {
+await test('intro: plays on open with no flash of the freezer, a tap skips it, no replay in the session, ?intro forces it, the freezer works after', {}, async (page) => {
   await page.goto(URL_);
   await page.locator('#intro').waitFor();
   assert.ok(await page.locator('#intro .intro-logo').isVisible(), 'the intro plays when the app opens');
+  const first = await page.evaluate(() => window.__firstFrame);
+  assert.ok(first.intro && !first.hubShown, `the first frame hides the freezer (${JSON.stringify(first)})`);
+  assert.ok(!(await page.evaluate(() => document.documentElement.classList.contains('intro-on'))), 'once the layer covers it, the app waits underneath');
   await page.locator('#tubs').waitFor({ state: 'attached' });
   await page.mouse.click(8, 600); // a tap anywhere
   await page.locator('#intro').waitFor({ state: 'detached', timeout: 1000 });
@@ -143,6 +151,7 @@ await test('intro: plays on open, a tap skips it, no replay in the session, ?int
   await page.locator('#tubs').waitFor();
   await page.waitForTimeout(300);
   assert.ok(!(await playing(page)), 'a reload in the same session does not replay it');
+  assert.ok((await page.evaluate(() => window.__firstFrame)).hubShown, 'with no intro, the freezer shows from the first frame');
   await page.goto(`${URL_}?intro`);
   await page.locator('#intro').waitFor();
   await page.waitForFunction(() => !document.getElementById('intro'), null, { timeout: 3500 }); // it ends by itself, in about 2 s

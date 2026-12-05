@@ -21,6 +21,21 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="mobile-web-app-capable" content="yes">
+  <script>
+    // The intro is decided here, before the first paint, so the freezer never flashes before it.
+    // Once per app open (sessionStorage), on the tubs screen only, never with reduced motion; ?intro forces it.
+    // The class hides the app (style.css); fx.js builds the intro layer over it and removes the class.
+    // A safety timer shows the app whatever happens.
+    (function () {
+      var KEY = 'heladero-loco.intro', forced = /[?&]intro\b/.test(location.search), seen = true;
+      try { seen = !!sessionStorage.getItem(KEY); sessionStorage.setItem(KEY, '1'); } catch (e) { /* private mode: no intro */ }
+      var calm = matchMedia('(prefers-reduced-motion: reduce)').matches, hub = /^(#\/?(home)?)?$/.test(location.hash);
+      if (!forced && (calm || seen || !hub)) return;
+      var root = document.documentElement;
+      root.classList.add('intro-on');
+      setTimeout(function () { root.classList.remove('intro-on'); }, 3500);
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600..800&family=Nunito:wght@400..800&display=swap">

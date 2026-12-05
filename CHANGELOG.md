@@ -2,6 +2,11 @@
 
 All notable changes to Heladero Loco. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.8.0] — 2026-12-05
+### Fixed
+- **Intro:** it is now decided before the screen first draws, so the freezer no longer flashes for a moment before the lab doors close over it. The intro itself is the same: once per app open, on the tubs screen only, tap to skip.
+- Service worker cache `heladero-loco-0.8.0`.
+
 ## [0.7.4] — 2026-12-05
 ### Changed
 - Nothing changes in the app itself: this release is about the tools behind it.
