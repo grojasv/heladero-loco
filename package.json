@@ -1,0 +1,12 @@
+{
+  "name": "heladero-loco",
+  "private": true,
+  "description": "Dev tooling only: the app itself has no build step and no dependencies.",
+  "scripts": {
+    "start": "node scripts/serve.mjs 8767",
+    "icons": "node scripts/make-icons.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.58.2"
+  }
+}

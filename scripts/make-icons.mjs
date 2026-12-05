@@ -1,8 +1,7 @@
-// Builds the PWA icons from the mascot's head: node scripts/make-icons.mjs
-// Writes icons/icon.svg, icon-192.png, icon-512.png and apple-touch-icon.png (180, opaque).
-// PNGs are rasterized with resvg-py through uv (no npm dependencies).
+// Builds the PWA icons and the README mascot from mascot.js: npm run icons (node scripts/make-icons.mjs [--svg-only])
+// Writes icons/icon.svg, icon-192.png, icon-512.png, apple-touch-icon.png (180, opaque) and docs/mascot.svg
+// (the whole mascot cheering, for the README). The PNGs are drawn by Google Chrome through playwright-core: no other tools.
 import { createRequire } from 'node:module';
-import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,6 +11,7 @@ const require = createRequire(import.meta.url);
 const Heladero = require(join(root, 'mascot.js'));
 const outDir = join(root, 'icons');
 mkdirSync(outDir, { recursive: true });
+mkdirSync(join(root, 'docs'), { recursive: true });
 
 const MINT = '#8fe0c4', PINK = '#ff8fb1', CREAM = '#fff7e8', INK = '#2b2140';
 
@@ -42,19 +42,18 @@ ${head}
 </svg>
 `;
 
-const svgPath = join(outDir, 'icon.svg');
-writeFileSync(svgPath, svg);
+writeFileSync(join(outDir, 'icon.svg'), svg);
+writeFileSync(join(root, 'docs', 'mascot.svg'), Heladero.svg('cheer') + '\n');
+console.log('icons/icon.svg\ndocs/mascot.svg');
+if (process.argv.includes('--svg-only')) process.exit(0);
 
-const py = `
-import sys, resvg_py
-svg_path, outdir = sys.argv[1], sys.argv[2]
-for name, size in (("icon-192.png", 192), ("icon-512.png", 512), ("apple-touch-icon.png", 180)):
-    data = resvg_py.svg_to_bytes(svg_path=svg_path, width=size, height=size)
-    with open(outdir + "/" + name, "wb") as f:
-        f.write(bytes(data))
-    print(name, size, len(data))
-`;
-const out = execFileSync('uv', ['run', '-q', '--with', 'resvg-py', 'python', '-I', '-c', py, svgPath, outDir], {
-  encoding: 'utf8',
-});
-process.stdout.write('icon.svg\n' + out);
+const { chromium } = await import('playwright-core');
+const browser = await chromium.launch({ channel: 'chrome' });
+for (const [name, size] of [['icon-192.png', 192], ['icon-512.png', 512], ['apple-touch-icon.png', 180]]) {
+  const page = await browser.newPage({ viewport: { width: size, height: size }, deviceScaleFactor: 1 });
+  await page.setContent(`<style>html,body{margin:0}svg{display:block;width:${size}px;height:${size}px}</style>${svg}`);
+  await page.screenshot({ path: join(outDir, name) });
+  await page.close();
+  console.log(`icons/${name} ${size}`);
+}
+await browser.close();
