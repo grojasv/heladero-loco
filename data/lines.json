@@ -99,10 +99,10 @@
     "ca": ["Còpia de seguretat a punt!"],
     "en": ["Backup ready!"]
   },
-  "dance": {
-    "es": ["¡Baile del helado! ¡Nadie me para!", "¡Ciencia y ritmo, maestro del frío!"],
-    "ca": ["Ball del gelat! Ningú no m'atura!", "Ciència i ritme, mestre del fred!"],
-    "en": ["Ice cream dance! Nobody stops me!", "Science and rhythm, master of the cold!"]
+  "secret": {
+    "es": ["¡Has descubierto mi fórmula secreta! No se lo digas a nadie.", "¡Cinco toques! El experimento secreto ha funcionado.", "¡Chist! Aquí guardo la receta del helado infinito.", "¡Baile del helado! ¡Nadie me para!", "¡Ciencia y ritmo, maestro del frío!"],
+    "ca": ["Has descobert la meva fórmula secreta! No ho diguis a ningú.", "Cinc tocs! L'experiment secret ha funcionat.", "Xist! Aquí guardo la recepta del gelat infinit.", "Ball del gelat! Ningú no m'atura!", "Ciència i ritme, mestre del fred!"],
+    "en": ["You found my secret formula! Do not tell anyone.", "Five taps! The secret experiment worked.", "Shhh! Here I keep the recipe for endless ice cream.", "Ice cream dance! Nobody stops me!", "Science and rhythm, master of the cold!"]
   },
   "record": {
     "es": ["¡Nuevo récord del laboratorio! ¡Histórico!", "¡La mejor tarrina hasta hoy! ¡Eureka!"],

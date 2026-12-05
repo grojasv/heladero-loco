@@ -281,6 +281,56 @@ await test('What\'s new: a player from before it gets a dot and the mascot names
   assert.doesNotMatch(await page.locator('#bubble').innerText(), new RegExp(VERSION.replace(/\./g, '\\.')), 'the version is named once');
 });
 
+// ---------- secrets (kit/secrets.js) and the costume (kit/season.js) ----------
+const SECRET = JSON.parse(readFileSync(join(ROOT, 'data/lines.json'), 'utf8')).secret.es;
+await test('secrets: five taps make him dance with a secret line, the party by long press and Konami, never while busy; dressed for the season', {}, async (page) => {
+  await page.goto(`${URL_}?season=christmas`);
+  await page.locator('#tubs').waitFor();
+  await page.waitForFunction(() => !document.getElementById('intro'), null, { timeout: 4000 });
+  assert.equal(await page.locator('#heroMascot svg .kit-costume-christmas').count(), 1, 'the Santa hat is on, inside his head');
+  assert.equal(await page.locator('#heroMascot svg .hl-head .kit-costume-christmas').count(), 1);
+  const taps = async (n) => { for (let i = 0; i < n; i++) await page.locator('#heroMascot').click(); };
+  await taps(4);
+  assert.ok(!(await page.locator('#heroMascot.dance').count()), 'four taps: only his hellos');
+  assert.ok((await page.locator('#bubble').innerText()).trim().length > 0, 'each tap still gets a line');
+  await taps(1);
+  await page.locator('#heroMascot.dance').waitFor({ timeout: 1000 });
+  await page.waitForFunction((lines) => lines.includes(document.getElementById('bubble').textContent), SECRET, { timeout: 2000 });
+  assert.equal(await page.locator('#heroMascot svg .kit-costume-christmas').count(), 1, 'redrawn for the dance, still in costume');
+  await page.locator('#heroMascot.dance').waitFor({ state: 'detached', timeout: 3000 });
+  // Busy (a tub half filled, say): no secret, no party.
+  await page.evaluate(() => HL.busy(true, 'test'));
+  await taps(5);
+  await page.waitForTimeout(300);
+  assert.ok(!(await page.locator('#heroMascot.dance').count()), 'no secret while busy');
+  await page.keyboard.press('ArrowUp'); for (const k of ['ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a']) await page.keyboard.press(k);
+  await page.waitForTimeout(200);
+  assert.equal(await page.locator('.kit-party').count(), 0, 'no party while busy');
+  await page.evaluate(() => HL.busy(false, 'test'));
+  // A long press on the version (a phone), then the Konami code (a keyboard).
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); // the footer, above the bottom nav
+  const box = await page.locator('.kit-ver-name').boundingBox();
+  await page.mouse.move(box.x + 10, box.y + 5); await page.mouse.down(); await page.waitForTimeout(900); await page.mouse.up();
+  await page.locator('.kit-party img').first().waitFor({ state: 'attached', timeout: 1000 });
+  assert.equal(await page.locator('.kit-party').evaluate((e) => getComputedStyle(e).pointerEvents), 'none', 'the party never takes a tap');
+  assert.match(await page.locator('.kit-party img').first().getAttribute('src'), /kit-costume-christmas/, 'he rains down in his Santa hat');
+  await page.locator('.tub').first().click(); // the app still works under the party
+  await page.locator('.fridge').waitFor();
+  await page.locator('.kit-party').waitFor({ state: 'detached', timeout: 8000 });
+  await page.goto(URL_);
+  await page.locator('#tubs').waitFor();
+  await page.keyboard.press('ArrowUp'); for (const k of ['ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a']) await page.keyboard.press(k);
+  await page.locator('.kit-party img').first().waitFor({ state: 'attached', timeout: 1000 });
+});
+await test('costumes: none with ?season=none; reduced motion: a still party', { motion: 'reduce' }, async (page) => {
+  await page.goto(`${URL_}?season=none`);
+  await page.locator('#tubs').waitFor();
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator('.kit-costume').count(), 0);
+  await page.evaluate(() => Kit.secrets.party());
+  await page.locator('.kit-party-calm').waitFor({ state: 'attached' });
+});
+
 // ---------- backup and restore (kit/backup.js, in Settings) ----------
 // Realistic data: tubs in every state, a history of ratings, own recipes and ingredients, settings, language, mute, badges.
 const fullSeed = () => {

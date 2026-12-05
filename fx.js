@@ -1,5 +1,5 @@
 // Heladero Loco: effects. The intro, ingredients that fly into the tub, rolling numbers, the reward card,
-// and the mascot's small life (eyes that follow a tap, a dance after five quick taps). All optional: nothing
+// and the mascot's small life (eyes that follow a tap; five quick taps for a dance and a secret, through kit/secrets.js). All optional: nothing
 // here changes data, and everything is skipped with prefers-reduced-motion.
 (() => {
   const { t, esc, T, acts } = HL;
@@ -92,20 +92,27 @@
     clearTimeout(lookTimer);
     lookTimer = setTimeout(() => { g.style.transform = ''; }, 1500);
   });
-  // Five quick taps on him: a dance.
-  let taps = [];
-  const hello = acts.mascot;
-  acts.mascot = (el, e) => {
-    const now = Date.now();
-    taps = [...taps.filter((x) => now - x < 2200), now];
-    if (taps.length < 5) return hello(el, e);
-    taps = [];
+  // Secrets (kit/secrets.js). Five quick taps on him: his dance and a secret line (pool "secret" of data/lines.json).
+  // The Konami code, or a long press on the version in the footer: the party, he rains down dressed for the season.
+  // Every tap still gets his usual hello (acts.mascot); nothing fires while the app is busy (HL.busy).
+  function dance(el) {
     el.innerHTML = HL.mascot('cheer');
     el.classList.remove('wiggle'); el.classList.add('dance');
-    play('jingle'); HL.sprinkles?.();
-    HL.say('dance');
+    HL.sprinkles?.();
     setTimeout(() => el.classList.remove('dance'), 2200);
-  };
+  }
+  function partyArt() {
+    const box = document.createElement('div');
+    box.innerHTML = HL.mascot('cheer');
+    const svg = box.firstElementChild;
+    if (Kit.season.dress(svg)) svg.setAttribute('viewBox', '-6 -64 212 292'); // room for the hat: an image cuts at its viewBox
+    return box.innerHTML;
+  }
+  Kit.secrets.start({
+    mascot: '#heroMascot', within: 2200, moves: dance, art: partyArt,
+    line: () => HL.line('secret'), say: (text) => HL.say(text),
+    sound: (name) => play(name === 'tada' ? 'jingle' : name),
+  });
 
   HL.fx = { fly, count, reward, intro, calm };
   intro();
