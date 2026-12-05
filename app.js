@@ -6,7 +6,6 @@ window.HL = (() => {
   const ID = 'heladero-loco', NAME = 'Heladero Loco'; // app.json id and name (kit/tools/app-json.mjs checks them)
   const STORE = 'heladero'; // the localStorage prefix, older than app.json: never rename it, players' data lives under it
   const LANGS = ['es', 'ca', 'en'];
-  const LOCALE = { es: 'es-ES', ca: 'ca-ES', en: 'en-GB' };
   const DEFAULTS = { tubs: 7, freezeHours: 24 };
   const FILL_ML = 400; // MAX FILL line of the NC302EU tub (473 ml), from Guille 2026-11-12
 
@@ -23,13 +22,9 @@ window.HL = (() => {
     counts: { es: 'Congelando: {f} · Listas: {r} · Vacías: {e}', ca: 'Congelant: {f} · A punt: {r} · Buides: {e}', en: 'Freezing: {f} · Ready: {r} · Empty: {e}' },
     back: { es: '‹ Volver', ca: '‹ Torna', en: '‹ Back' },
     notFound: { es: 'No encontrado.', ca: 'No trobat.', en: 'Not found.' },
-    loadError: { es: 'No se han podido cargar los datos.', ca: 'No s’han pogut carregar les dades.', en: 'Couldn’t load the data.' },
     disclaimer: { es: 'Macros calculados con datos de etiqueta. No es consejo nutricional.', ca: 'Macros calculats amb dades d’etiqueta. No és consell nutricional.', en: 'Macros computed from label data. Not nutrition advice.' },
-    install: { es: 'Instala la app', ca: 'Instal·la l’app', en: 'Install the app' },
-    installOther: { es: 'Abre el menú del navegador (⋮) y elige «Instalar aplicación».', ca: 'Obre el menú del navegador (⋮) i tria «Instal·la l’aplicació».', en: 'Open the browser menu (⋮) and choose “Install app”.' },
     news: { es: 'Novedades', ca: 'Novetats', en: 'What’s new' },
     newsHint: { es: 'Lo último que ha salido del laboratorio.', ca: 'El darrer que ha sortit del laboratori.', en: 'The latest out of the lab.' },
-    changelog: { es: 'Registro técnico de cambios', ca: 'Registre tècnic de canvis', en: 'Technical changelog' },
     mute: { es: 'Sonido', ca: 'So', en: 'Sound' },
     hello: { es: '¡Bienvenido al laboratorio, maestro del frío!', ca: 'Benvingut al laboratori, mestre del fred!', en: 'Welcome to the lab, master of the cold!' },
     soon: { es: 'Esa máquina aún no está montada. ¡Pronto!', ca: 'Aquesta màquina encara no està muntada. Aviat!', en: 'That machine is not built yet. Soon!' },
@@ -48,21 +43,14 @@ window.HL = (() => {
   const store = Kit.store(STORE);
   const settings = () => ({ ...DEFAULTS, ...store.get('settings', {}) });
 
-  // ---------- language ----------
-  const guess = (navigator.language || '').slice(0, 2);
-  let lang = LANGS.includes(store.get('lang')) ? store.get('lang') : LANGS.includes(guess) ? guess : 'es';
-  // t('key') reads T; t({es,ca,en}) reads the object. {x} placeholders are filled from vars.
-  function t(o, vars) {
-    const src = typeof o === 'string' ? T[o] : o;
-    let s = (src && (src[lang] ?? src.es)) || (typeof o === 'string' ? o : '');
-    if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, v);
-    return s;
-  }
+  // ---------- language (kit/i18n.js): the saved choice, else the phone's language, else ES ----------
+  const L = Kit.i18n({ langs: LANGS, store, strings: T });
+  const t = L.t; // t('key') reads T; t({es,ca,en}) reads the object. {x} placeholders are filled from vars.
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const $ = (id) => document.getElementById(id);
   const view = $('view'), foot = $('foot'), nav = $('nav'), toastEl = $('toast');
-  const dateFmt = (iso, opts) => new Intl.DateTimeFormat(LOCALE[lang], opts || { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(iso));
-  const timeFmt = (ms) => new Intl.DateTimeFormat(LOCALE[lang], { weekday: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(ms));
+  const dateFmt = (iso, opts) => new Intl.DateTimeFormat(Kit.locale(), opts || { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(iso));
+  const timeFmt = (ms) => new Intl.DateTimeFormat(Kit.locale(), { weekday: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(ms));
   const num = (p, n) => (n ? `<span class="num">${p}${n}</span>` : '');
 
   // ---------- data ----------
@@ -204,7 +192,7 @@ window.HL = (() => {
   const mascot = (pose) => (window.Heladero ? window.Heladero.svg(pose) : '<div class="mascot-fallback">🍦</div>');
   const lastLine = {};
   function line(key, vars) {
-    const pool = data.lines?.[key]?.[lang] || data.lines?.[key]?.es;
+    const pool = data.lines?.[key]?.[L.lang] || data.lines?.[key]?.es;
     if (!pool?.length) return t(key, vars);
     let i = Math.floor(Math.random() * pool.length);
     if (pool.length > 1 && i === lastLine[key]) i = (i + 1) % pool.length;
@@ -226,9 +214,11 @@ window.HL = (() => {
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => { toastEl.hidden = true; }, 4200);
     }
-    if (!quiet) window.Sound?.speak(text, lang);
+    if (!quiet) window.Sound?.speak(text, L.lang);
     return text;
   }
+  // The kit's own messages (a backup saved, a file refused) come out of the mascot's mouth too, in the toast or the bubble.
+  Kit.config({ say: (text) => say(text, null, { quiet: true }), toast: (text) => say(text, null, { quiet: true }) });
   async function copyText(text) {
     try { await navigator.clipboard.writeText(text); }
     catch { const ta = Object.assign(document.createElement('textarea'), { value: text }); document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
@@ -322,22 +312,14 @@ window.HL = (() => {
     nav.innerHTML = tabs.map((x) => `<a href="${x.hash}" class="${x.id === active ? 'active' : ''}"><span aria-hidden="true">${x.icon}</span>${esc(t(x.label))}</a>`).join('');
   }
 
-  // ---------- shell ----------
-  let installEvent = null;
-  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-  function renderFoot() {
-    foot.innerHTML = `<p>${esc(t('disclaimer'))}</p>
-      ${standalone ? '' : `<button class="btn small" id="installBtn" type="button">📲 ${esc(t('install'))}</button>
-      <p class="install-help" id="installHelp" hidden>${esc(t('installOther'))}</p>`}
-      <p class="ver"><a href="#/news">Heladero Loco v${VERSION} · ${esc(t('news'))}${unseenNews() ? '<i class="dot" aria-hidden="true"></i>' : ''}</a> · <a class="lab" href="https://rvlabs.app/">RV Labs</a></p>`;
-    $('installBtn')?.addEventListener('click', async () => {
-      if (!installEvent) { $('installHelp').hidden = !$('installHelp').hidden; return; }
-      installEvent.prompt();
-      await installEvent.userChoice;
-      installEvent = null;
-    });
-  }
-  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvent = e; });
+  // ---------- shell: the footer with the install button (kit/footer.js, kit/install.js) ----------
+  // The disclaimer, the install button (or, where the browser cannot prompt, the steps for this phone), then
+  // "Heladero Loco vX · What's new · RV Labs", with a dot while there is news the player has not seen.
+  let news = null; // Kit.news, once data/news.json is in
+  const renderFoot = () => Kit.footer.mount(foot, {
+    before: `<p>${esc(t('disclaimer'))}</p>`, installClass: 'btn small',
+    news: { href: '#/news', unseen: () => !!news?.unseen() },
+  });
   function renderMute() {
     const b = $('muteBtn'), m = window.Sound?.muted;
     b.textContent = m ? '🔇' : '🔊';
@@ -345,55 +327,23 @@ window.HL = (() => {
     b.setAttribute('aria-pressed', m ? 'true' : 'false');
   }
 
-  // What's new (data/news.json): short, for players, in the mascot's voice. The footer leads here, and this page to the changelog.
-  // News the player has not seen yet get a dot in the footer. A first visit counts everything as seen.
-  const latestNews = () => data.news.reduce((m, n) => Math.max(m, n.id), 0);
-  const unseenNews = () => latestNews() > store.get('newsSeen', 0);
+  // What's new (kit/news.js, data/news.json): short, for players, in the mascot's voice. The footer leads here, and this
+  // page to the technical changelog (CHANGELOG.md, rendered by the kit). A first visit counts everything as seen.
   routes.news = {
     tab: 'home',
     render() {
-      store.set('newsSeen', latestNews());
-      renderFoot();
-      view.innerHTML = `<a class="back" href="#/">${esc(t('back'))}</a>
-        <h1 class="title">📰 ${esc(t('news'))}</h1><p class="muted hint">${esc(t('newsHint'))}</p>
-        <ul class="news">${data.news.map((n) => `<li class="card"><span class="news-emoji" aria-hidden="true">${esc(n.emoji)}</span>
-          <div><small>v${esc(n.version)} · ${esc(dateFmt(`${n.date}T12:00`, { day: 'numeric', month: 'short', year: 'numeric' }))}</small><p>${esc(t(n.text))}</p></div></li>`).join('')}</ul>
-        <p class="center"><a class="btn small ghost" href="#/changelog">🧾 ${esc(t('changelog'))}</a></p>`;
+      news.page(view, { back: '#/', changelog: '#/changelog', title: `📰 ${t('news')}` });
+      view.querySelector('.title').insertAdjacentHTML('afterend', `<p class="muted hint">${esc(t('newsHint'))}</p>`);
+      const link = view.querySelector('.kit-clog-link a');
+      link.className = 'btn small ghost';
+      link.textContent = `🧾 ${Kit.t('changelog')}`;
+      renderFoot(); // seen: the dot goes
     },
   };
+  routes.changelog = { tab: 'home', render() { Kit.news.changelog(view, { url: 'CHANGELOG.md', back: '#/news' }); } };
 
-  // The technical changelog: CHANGELOG.md rendered with a very small Markdown subset (headings, bullets, bold, code).
-  routes.changelog = {
-    tab: 'home',
-    render() {
-      view.innerHTML = `<a class="back" href="#/news">${esc(t('back'))}</a><article class="card prose" id="clog"><p class="muted">…</p></article>`;
-      fetch('CHANGELOG.md', { cache: 'no-cache' }).then((r) => r.text()).then((md) => {
-        const inline = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>').replace(/\[(.+?)\]\((https?:[^)]+)\)/g, '$1');
-        let html = '', inList = false;
-        for (const l of md.split('\n')) {
-          const li = l.match(/^\s*- (.*)/);
-          if (li) { html += (inList ? '' : '<ul>') + `<li>${inline(li[1])}</li>`; inList = true; continue; }
-          if (inList) { html += '</ul>'; inList = false; }
-          const h = l.match(/^(#{1,3}) (.*)/);
-          if (h) html += `<h${h[1].length + 1}>${inline(h[2])}</h${h[1].length + 1}>`;
-          else if (l.trim()) html += `<p>${inline(l)}</p>`;
-        }
-        if ($('clog')) $('clog').innerHTML = html + (inList ? '</ul>' : '');
-      }).catch(() => { if ($('clog')) $('clog').innerHTML = `<p>${esc(t('loadError'))}</p>`; });
-    },
-  };
-
-  function setLang(next) {
-    lang = next;
-    store.set('lang', next);
-    document.documentElement.lang = next;
-    document.querySelectorAll('.langs button').forEach((b) => b.classList.toggle('active', b.dataset.lang === next));
-    renderFoot(); renderMute(); route();
-  }
-  document.querySelector('.langs').addEventListener('click', (e) => {
-    const b = e.target.closest('button[data-lang]');
-    if (b) setLang(b.dataset.lang);
-  });
+  L.switcher(document.querySelector('.langs'));
+  L.onChange(() => { renderFoot(); renderMute(); route(); });
   window.addEventListener('hashchange', route);
 
   // ---------- updates (kit/update.js) ----------
@@ -413,13 +363,13 @@ window.HL = (() => {
   // Runs after every script has registered its routes.
   window.addEventListener('DOMContentLoaded', () => {
     Promise.all([get('lines.json', {}), get('ingredients.json', {}), get('recipes.json', []), get('guides.json', []), get('news.json', [])])
-      .then(([lines, ingredients, recipes, guides, news]) => {
-        Object.assign(data, { lines, ingredients, recipes, guides, news });
-        const returning = store.get('lang') != null; // setLang saves it, so only a player who opened the app before has it
+      .then(([lines, ingredients, recipes, guides, newsList]) => {
+        Object.assign(data, { lines, ingredients, recipes, guides, news: newsList });
+        const returning = store.get('lang') != null; // L.set saves it, so only a player who opened the app before has it
         // Nothing is news to a new player. A player from before 0.8.0 (no newsSeen yet) gets the newest entry as news.
-        if (store.get('newsSeen') == null) store.set('newsSeen', returning ? latestNews() - 1 : latestNews());
+        news = Kit.news.create({ items: data.news, store, returning });
         loaded = true;
-        setLang(lang);
+        L.set(L.lang); // <html lang>, the switch, the footer and the first screen
         // True once after the running version changed. A first visit is not an update; a player from before 0.8.0
         // (who has a saved language but no lastVersion yet) is.
         if (Kit.update.justUpdated({ version: VERSION, store, returning })) setTimeout(() => say('updated', { v: VERSION }, { quiet: true, pose: 'cheer' }), $('intro') ? 2400 : 600);
@@ -429,6 +379,6 @@ window.HL = (() => {
   return {
     VERSION, FILL_ML, T, t, esc, $, view, store, settings, data, pantry, ing, ingName, macros, macroLine, macroBar, amountText, mixVolume,
     tubs, saveTubs, setTub, tubInfo, tubSvg, tubColor, flavourName, leftText, mascot, line, say, copyText, routes, acts, tabs, go, route,
-    dateFmt, timeFmt, num, r0, busy: setBusy, get lang() { return lang; },
+    dateFmt, timeFmt, num, r0, busy: setBusy, get lang() { return L.lang; },
   };
 })();
