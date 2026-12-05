@@ -2,6 +2,11 @@
 
 All notable changes to Heladero Loco. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.12.0] — 2026-12-05
+### Changed
+- El Heladero Loco is now a vanilla-and-mint soft-serve swirl with lab goggles and a pink tasting spoon. The new mascot has four animated poses and wears the seasonal costumes.
+- Service worker cache `heladero-loco-0.12.0`.
+
 ## [0.11.0] — 2026-12-05
 ### Added
 - **His jingle** (kit 1.3 `kit/sound.js`, `app.json` `sound`): an ice-cream van's chime with a mad squeak on top, `G5 E5 C5 E5 G5 C6 A5 G5 · G6` at 230 bpm in the `chime` timbre (about 1.4 s). It plays when you tap El Heladero Loco and when a mix lands right on the fill line; a tub rated 3 or more gets the kit's `win` fanfare, which ends on it. Too much mix and no empty tub play the kit's `error`; a protein bomb, a recipe saved, a backup exported and the lid coming off the Ninja play `success`; a tub turning ready and the sound switched on play `notice`. On Android each comes with a short vibration.

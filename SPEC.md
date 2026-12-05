@@ -2,7 +2,7 @@
 
 A phone-first app to build protein ice cream tubs for the Ninja CREAMi (NC302EU), see their macros, follow them
 through the freezer and the machine, and rate each one so that the next batch is better. El Heladero Loco, a
-mad-scientist ice cream maker, is the mascot.
+soft-serve swirl with lab goggles and a tasting spoon, is the mascot.
 
 Refined with Guille on 2026-11-12 and built the same day (0.1.0 to 0.5.0). The source material is a Gemini chat kept in `raw/`
 (private, gitignored). The shell is borrowed from `grojasv/gym-coach`.

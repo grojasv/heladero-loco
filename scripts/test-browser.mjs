@@ -333,27 +333,31 @@ await test('secrets: five taps make him dance with a secret line, the party by l
   await page.keyboard.press('ArrowUp'); for (const k of ['ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a']) await page.keyboard.press(k);
   await page.locator('.kit-party img').first().waitFor({ state: 'attached', timeout: 1000 });
 });
-await test('mascot: the ice cream cone stays in his hand while it sways, in every pose that holds one', {}, async (page) => {
+await test('mascot: the tasting spoon stays in his hand while it sways', {}, async (page) => {
   await page.goto(`${URL_}?season=none`);
-  await page.locator('#heroMascot .hl-cone').waitFor();
-  const where = await page.evaluate(async () => {
+  await page.locator('#heroMascot .hl-spoon').waitFor();
+  const grips = await page.evaluate(async () => {
     const poses = ['idle', 'cheer', 'mix'];
     const boxes = poses.map((pose) => Object.assign(document.createElement('div'), { className: 'mascot', innerHTML: Heladero.svg(pose) }));
     for (const b of boxes) { b.style.width = '150px'; document.getElementById('view').prepend(b); }
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    const out = boxes.map((b, i) => {
-      const cone = b.querySelector('.hl-cone'), anims = cone.getAnimations();
-      if (!anims.length) throw new Error('the cone does not sway');
-      for (const a of anims) { a.pause(); a.currentTime = 1300; } // the middle of the sway
-      const s = b.querySelector('svg').getBoundingClientRect(), c = cone.getBoundingClientRect();
-      return { pose: poses[i], x: (c.left + c.width / 2 - s.left) / s.width, y: (c.top - s.top) / s.height };
+    const out = boxes.map((box, i) => {
+      const spoon = box.querySelector('.hl-spoon');
+      const [sway] = spoon.getAnimations();
+      if (!sway) throw new Error('the spoon does not sway');
+      sway.pause();
+      const grip = new DOMPoint(0, 0).matrixTransform(spoon.parentElement.getScreenCTM());
+      const distances = [0, 650, 1300, 1950].map((time) => {
+        sway.currentTime = time;
+        const handle = new DOMPoint(0, 0).matrixTransform(spoon.getScreenCTM());
+        return Math.hypot(grip.x - handle.x, grip.y - handle.y);
+      });
+      return { pose: poses[i], distance: Math.max(...distances) };
     });
     boxes.forEach((b) => b.remove());
     return out;
   });
-  // The cone stays in his raised right hand (the right side of the drawing) all through the sway: a CSS transform on the
-  // group that carried its translate used to swing it to the top-left corner and back.
-  for (const w of where) assert.ok(w.x > 0.65 && w.y > -0.05, `${w.pose}: the cone is at ${w.x.toFixed(2)}, ${w.y.toFixed(2)} of the mascot`);
+  for (const { pose, distance } of grips) assert.ok(distance < 1, `${pose}: spoon moved ${distance.toFixed(2)}px from the grip`);
 });
 await test('costumes: none with ?season=none; reduced motion: a still party', { motion: 'reduce' }, async (page) => {
   await page.goto(`${URL_}?season=none`);

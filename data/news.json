@@ -1,5 +1,16 @@
 [
   {
+    "id": 10,
+    "version": "0.12.0",
+    "date": "2026-12-05",
+    "emoji": "🍦",
+    "text": {
+      "es": "¡Ahora soy un helado de vainilla y menta! Sigo con mis gafas de laboratorio y llevo una cuchara rosa para probar las mezclas.",
+      "ca": "Ara soc un gelat de vainilla i menta! Encara duc les ulleres de laboratori i ara tenc una cullera rosa per tastar les barreges.",
+      "en": "I'm a vanilla and mint soft-serve swirl now! I've still got my lab goggles, plus a pink spoon for tasting your mixes."
+    }
+  },
+  {
     "id": 9,
     "version": "0.11.0",
     "date": "2026-12-05",
