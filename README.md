@@ -20,7 +20,7 @@
 - **A freezer of tubs** counts down the freezing hours and tells you when a tub is ready for the machine.
 - **The machine step** shows the program to use, the extras to add and the final macros.
 - **Rate every tub** and get a ranking of your mixes, plus what works: which protein, flavour or extra scores best.
-- **Recipes, a shopping list, guides and a backup**, with the mascot talking you through it all.
+- **Recipes, a shopping list, guides and a backup**, with El Heladero Loco talking you through it all. He's a vanilla-and-mint Soft-Serve Swirl with lab goggles and a pink tasting spoon.
 
 ## Run it locally
 
