@@ -13,6 +13,7 @@
   "repo": "https://github.com/grojasv/heladero-loco",
   "prefix": "heladero",
   "birthday": "11-12",
+  "backup": { "keys": ["tubs", "log", "recipes", "recipeSeq", "pantry", "ingSeq", "settings", "lastFlavour", "lang", "mute", "badges"] },
   "shelf": { "blurb": "A mad scientist helps you build protein ice cream tubs for the Ninja CREAMi and learn which mix works." },
   "costume": {
     "into": ".hl-head",

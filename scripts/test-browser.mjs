@@ -281,6 +281,78 @@ await test('What\'s new: a player from before it gets a dot and the mascot names
   assert.doesNotMatch(await page.locator('#bubble').innerText(), new RegExp(VERSION.replace(/\./g, '\\.')), 'the version is named once');
 });
 
+// ---------- backup and restore (kit/backup.js, in Settings) ----------
+// Realistic data: tubs in every state, a history of ratings, own recipes and ingredients, settings, language, mute, badges.
+const fullSeed = () => {
+  const log = Array.from({ length: 12 }, (_, i) => ({ at: new Date(Date.UTC(2026, 10, 14 + i, 20)).toISOString(), mix: MIX, extras: i % 3 ? [] : [{ ing: 'cacahuetes', amount: 15 }], filledAt: Date.UTC(2026, 10, 12 + i), macros: { kcal: 210 + i, protein: 31, carbs: 22, fat: 4 }, texture: 1 + (i % 5), taste: 5 - (i % 5), respin: i % 2 === 0, note: i === 3 ? 'Cremoso, con «RE-SPIN»' : '' }));
+  return {
+    tubs: tubsSeed(), log, recipes: [{ n: 3, name: 'Mi cacao', mix: [...MIX, { ing: 'cacao-puro', amount: 8 }] }], recipeSeq: 3,
+    pantry: { 'u-mango': { n: 15, name: { es: 'Mango' }, emoji: '🥭', shelf: 'fruit', unit: 'g', per100: { kcal: 60, protein: 0.8, carbs: 15, fat: 0.4 }, default: 60, step: 10, confirmed: true, source: 'label' }, platano: { per100: { kcal: 90, protein: 1.1, carbs: 21, fat: 0.3 }, confirmed: true } },
+    ingSeq: 15, settings: { tubs: 8, freezeHours: 20 }, lastFlavour: { 'only-whey': 'chocolate' }, lang: 'ca', badges: ['first', 'ten'], newsSeen: 4, lastVersion: VERSION,
+  };
+};
+const dump = (page) => page.evaluate((s) => Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith(`${s}.`) && k !== `${s}.backupAt`).sort().map((k) => [k, localStorage.getItem(k)])), STORE);
+const noShare = (page) => page.addInitScript(() => { Object.defineProperty(navigator, 'canShare', { value: undefined }); }); // a download, not the share sheet
+async function importFile(page, file) {
+  await page.goto(`${URL_}#/settings`);
+  await page.locator('.kit-bk-import input[type=file]').setInputFiles(file);
+}
+await test('backup: export, wipe, import: everything is back, in Settings', { setup: fullSeed }, async (page) => {
+  await noShare(page);
+  await hub(page);
+  const before = await dump(page);
+  assert.ok(Object.keys(before).length >= 13, 'the seed is in');
+  await page.goto(`${URL_}#/settings`);
+  await page.locator('#backupBox .kit-bk-export').waitFor();
+  assert.match(await page.locator('#backupBox').innerText(), /Encara no has fet cap còpia/, 'in the app\'s own words (Catalan here)');
+  const dl = page.waitForEvent('download');
+  await page.locator('#backupBox .kit-bk-export').click();
+  const download = await dl;
+  assert.match(download.suggestedFilename(), /^heladero-loco-\d{4}-\d{2}-\d{2}\.json$/);
+  const file = JSON.parse(readFileSync(await download.path(), 'utf8'));
+  assert.equal(file.app, ID);
+  assert.equal(file.prefix, STORE);
+  assert.deepEqual(Object.keys(file.data).sort(), ['badges', 'ingSeq', 'lang', 'lastFlavour', 'log', 'mute', 'pantry', 'recipeSeq', 'recipes', 'settings', 'tubs'], 'every key that matters, nothing of the app\'s own bookkeeping');
+  await page.locator('#backupBox .kit-bk-last').filter({ hasText: /Última còpia/ }).waitFor();
+  // Wipe the phone, then bring the file back.
+  await page.evaluate((s) => { for (const k of Object.keys(localStorage)) if (k.startsWith(`${s}.`)) localStorage.removeItem(k); }, STORE);
+  await page.reload();
+  await importFile(page, await download.path());
+  await page.locator('.kit-bk-confirm').waitFor();
+  const ask = await page.locator('.kit-bk-confirm').innerText();
+  assert.match(ask, /12 (valoraciones|ratings|valoracions)/, `the file says what it holds: ${ask}`);
+  assert.match(ask, /3 (tarrinas|tubs|terrines)/);
+  const loaded = page.waitForEvent('load');
+  await page.locator('.kit-bk-yes').click();
+  await loaded;
+  await page.locator('.title').waitFor();
+  const after = await dump(page);
+  for (const k of Object.keys(file.data)) assert.equal(after[`${STORE}.${k}`], before[`${STORE}.${k}`], `${k} is back, byte for byte`);
+  await page.goto(URL_);
+  await page.locator('#tubs').waitFor();
+  assert.match(await page.locator('.counts').innerText(), /Congelant: 1 · A punt: 1/, 'the freezer is back, in Catalan');
+  await page.goto(`${URL_}#/history`);
+  await page.locator('.title').waitFor();
+  assert.match(await page.locator('#view').innerText(), /Cremoso, con «RE-SPIN»|12/, 'the history is back');
+});
+await test('backup: a file from before 0.9.0 still imports; another app\'s file is refused', {}, async (page) => {
+  await hub(page);
+  const old = { app: ID, version: '0.8.0', at: '2026-11-30T19:00:00.000Z', data: { tubs: tubsSeed(), log: fullSeed().log.slice(0, 5), recipes: [], recipeSeq: 2, pantry: {}, ingSeq: 14, settings: { tubs: 7, freezeHours: 24 }, lastFlavour: {}, lang: 'es', badges: ['first'] } };
+  await importFile(page, { name: 'heladero-loco-2026-11-30.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(old)) });
+  await page.locator('.kit-bk-confirm').waitFor();
+  assert.match(await page.locator('.kit-bk-confirm').innerText(), /5 valoraciones[\s\S]*0\.8\.0|0\.8\.0[\s\S]*5 valoraciones/, 'the old file is read and described');
+  const loaded = page.waitForEvent('load');
+  await page.locator('.kit-bk-yes').click();
+  await loaded;
+  assert.equal((await stored(page, 'log')).length, 5, 'its ratings are in');
+  assert.deepEqual(await stored(page, 'badges'), ['first']);
+  const other = { rvlabs: 'backup', app: 'padel-score', kit: '1.0.0', version: '1.2.0', date: '2026-12-01T10:00:00.000Z', prefix: 'padel-score', data: { matches: [] } };
+  await importFile(page, { name: 'padel-score.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(other)) });
+  await page.locator('.kit-bk-msg:not([hidden])').waitFor();
+  assert.match(await page.locator('.kit-bk-msg').innerText(), /padel-score/, 'says whose file it is');
+  assert.equal((await stored(page, 'log')).length, 5, 'nothing changed');
+});
+
 // ---------- updates and offline (a real service worker) ----------
 // A new release: sw.js changes, the app comes back to the screen, the new worker takes over (controllerchange).
 // With { reload: true } it waits for the page to reload instead.

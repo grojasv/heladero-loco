@@ -409,3 +409,8 @@ sup { color: var(--pink-dark); font-weight: 800; margin-left: 1px; }
 .reward-head { width: 76px; margin: 8px auto 2px; } .reward-head svg { display: block; width: 100%; height: auto; }
 .reward-card small { color: var(--muted); font-weight: 700; }
 @media (max-width: 350px) { .ninja { flex-basis: 96px; } .led { font-size: 0.44rem; } .rate .cone { font-size: 1.5rem; } .tower { flex-basis: 38px; width: 38px; } .frz-led { font-size: 0.64rem; } .frz .counts { font-size: 0.66rem; } .badges li { font-size: 0.7rem; padding: 5px 6px; } }
+
+/* ---------- 0.9.0: the kit's backup section in Settings, in the app's look ---------- */
+.backup .kit-bk-hint { margin-top: 0; }
+.backup .kit-row { margin: 10px 0 2px; }
+.btn.kit-bk-export { background: var(--mint); }

@@ -47,13 +47,7 @@
     on: { es: 'Activados', ca: 'Activats', en: 'On' },
     off: { es: 'Silenciados', ca: 'Silenciats', en: 'Muted' },
     backup: { es: 'Copia de seguridad', ca: 'Còpia de seguretat', en: 'Backup' },
-    backupHint: { es: 'Todo se guarda solo en este teléfono. Exporta un archivo de vez en cuando para no perder tu historial.', ca: 'Tot es desa només en aquest telèfon. Exporta un fitxer de tant en tant per no perdre l’historial.', en: 'Everything is stored only on this phone. Export a file now and then so you do not lose your history.' },
     export: { es: 'Exportar archivo', ca: 'Exporta el fitxer', en: 'Export file' },
-    import: { es: 'Importar archivo', ca: 'Importa un fitxer', en: 'Import file' },
-    importAsk: { es: 'Esto sustituye todos los datos de este teléfono por los del archivo ({n} valoraciones). ¿Seguir?', ca: 'Això substitueix totes les dades d’aquest telèfon per les del fitxer ({n} valoracions). Continuar?', en: 'This replaces all the data on this phone with the file ({n} ratings). Continue?' },
-    importBad: { es: 'Ese archivo no es una copia de Heladero Loco.', ca: 'Aquest fitxer no és una còpia d’Heladero Loco.', en: 'That file is not a Heladero Loco backup.' },
-    lastBackup: { es: 'Última copia: {d}', ca: 'Última còpia: {d}', en: 'Last backup: {d}' },
-    neverBackup: { es: 'Aún no has hecho ninguna copia.', ca: 'Encara no has fet cap còpia.', en: 'You have not made a backup yet.' },
     backupNudge: { es: 'Tienes {n} valoraciones sin copia de seguridad.', ca: 'Tens {n} valoracions sense còpia de seguretat.', en: 'You have {n} ratings with no backup.' },
     later: { es: 'Luego', ca: 'Després', en: 'Later' },
     exported: { es: 'Archivo exportado.', ca: 'Fitxer exportat.', en: 'File exported.' },
@@ -207,8 +201,29 @@
     },
   };
 
-  // ---------- settings and backup ----------
-  const KEYS = ['tubs', 'log', 'recipes', 'recipeSeq', 'pantry', 'ingSeq', 'settings', 'lastFlavour', 'lang', 'badges'];
+  // ---------- settings and backup (kit/backup.js) ----------
+  // The file holds the keys app.json "backup" lists: the tubs, the ratings, recipes, the pantry, settings, language, mute and
+  // badges. Files exported before 0.9.0 ({ app, version, at, data }) import as they are. The kit's section, in the app's words:
+  Kit.strings({
+    bkHint: { es: 'Todo se guarda solo en este teléfono. Exporta un archivo de vez en cuando para no perder tu historial.', ca: 'Tot es desa només en aquest telèfon. Exporta un fitxer de tant en tant per no perdre l’historial.', en: 'Everything is stored only on this phone. Export a file now and then so you do not lose your history.' },
+    bkExport: T.export,
+    bkImport: { es: 'Importar archivo', ca: 'Importa un fitxer', en: 'Import file' },
+    bkLast: { es: 'Última copia: {d}', ca: 'Última còpia: {d}', en: 'Last backup: {d}' },
+    bkNever: { es: 'Aún no has hecho ninguna copia.', ca: 'Encara no has fet cap còpia.', en: 'You have not made a backup yet.' },
+    bkDone: T.exported,
+    bkBadShape: { es: 'Ese archivo no es una copia de Heladero Loco.', ca: 'Aquest fitxer no és una còpia d’Heladero Loco.', en: 'That file is not a Heladero Loco backup.' },
+    bkRatings: { es: '{n} valoraciones', ca: '{n} valoracions', en: '{n} ratings' },
+    bkTubs: { es: '{n} tarrinas en marcha', ca: '{n} terrines en marxa', en: '{n} tubs on the go' },
+    bkRecipes: { es: '{n} recetas tuyas', ca: '{n} receptes teves', en: '{n} recipes of your own' },
+    bkPantry: { es: '{n} ingredientes tuyos o corregidos', ca: '{n} ingredients teus o corregits', en: '{n} ingredients added or corrected' },
+  });
+  const count = (v) => (Array.isArray(v) ? v.length : v && typeof v === 'object' ? Object.keys(v).length : 0);
+  Kit.backup.start({
+    more: false, // it lives in Settings, not in a More sheet
+    describe: (d) => [Kit.t('bkRatings', { n: count(d.log) }),
+      ...[['bkTubs', (d.tubs || []).filter((x) => x && x.state && x.state !== 'empty')], ['bkRecipes', d.recipes], ['bkPantry', d.pantry]]
+        .filter(([, v]) => count(v)).map(([k, v]) => Kit.t(k, { n: count(v) }))],
+  });
   // Ratings made since the last export. The home screen nudges at 5, and again 5 ratings after a "later".
   const NUDGE_EVERY = 5;
   const unsaved = () => { const at = store.get('backupAt', ''); return HL.readLog().filter((e) => e.at > at).length; };
@@ -227,20 +242,10 @@
       <ul class="card diary">${row(t('sTubs'), 'tubs', s.tubs)}${row(t('sFreeze'), 'freezeHours', `${s.freezeHours} h`)}
         <li><div><b>${esc(t('sSound'))}</b></div><button type="button" class="btn small ${muted ? 'ghost' : 'mint'}" data-act="set-sound">${muted ? '🔇' : '🔊'} ${esc(t(muted ? 'off' : 'on'))}</button></li></ul>
       <h2 class="sec">💾 ${esc(t('backup'))}</h2>
-      <section class="card"><p class="muted" style="margin-top:0">${esc(t('backupHint'))}</p>
-        <p><b>${esc(store.get('backupAt') ? t('lastBackup', { d: HL.dateFmt(store.get('backupAt')) }) : t('neverBackup'))}</b></p>
-        <div class="row"><button type="button" class="btn small mint" data-act="backup-export">⬇️ ${esc(t('export'))}</button>
-          <label class="btn small ghost">⬆️ ${esc(t('import'))}<input type="file" id="importFile" accept="application/json,.json" hidden></label></div></section>`;
-    $('importFile').addEventListener('change', async (e) => {
-      const file = e.target.files[0]; if (!file) return;
-      let parsed = null;
-      try { parsed = JSON.parse(await file.text()); } catch { /* not JSON */ }
-      if (parsed?.app !== 'heladero-loco' || typeof parsed.data !== 'object') { play('oops'); alert(t('importBad')); return; }
-      if (!confirm(t('importAsk', { n: (parsed.data.log || []).length }))) return;
-      for (const k of KEYS) { if (k in parsed.data) store.set(k, parsed.data[k]); else { try { localStorage.removeItem('heladero.' + k); } catch { /* private mode */ } } }
-      store.set('backupAt', new Date().toISOString()); // the file just read is the backup
-      location.hash = '#/'; location.reload();
-    });
+      <section class="card backup" id="backupBox"></section>`;
+    const box = $('backupBox');
+    Kit.backup.section(box);
+    box.addEventListener('click', (e) => { if (e.target.closest('.kit-bk-export')) store.del('backupSnooze'); }); // a fresh copy: the home nudge starts over
   }
   routes.settings = { tab: 'more', render: drawSettings };
   acts['set-step'] = (el) => {
@@ -253,15 +258,10 @@
     play('tick'); drawSettings();
   };
   acts['set-sound'] = () => { acts.mute(); drawSettings(); };
-  acts['backup-export'] = () => {
-    const data = {};
-    for (const k of KEYS) { const v = store.get(k); if (v !== undefined) data[k] = v; }
-    const blob = new Blob([JSON.stringify({ app: 'heladero-loco', version: HL.VERSION, at: new Date().toISOString(), data }, null, 2)], { type: 'application/json' });
-    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `heladero-loco-${new Date().toISOString().slice(0, 10)}.json` });
-    document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    store.set('backupAt', new Date().toISOString());
-    try { localStorage.removeItem('heladero.backupSnooze'); } catch { /* private mode */ }
+  // The home screen's nudge exports straight away (the share sheet on a phone, a download elsewhere).
+  acts['backup-export'] = async () => {
+    if (!(await Kit.backup.exportFile())) return; // the share sheet was closed: nothing saved
+    store.del('backupSnooze');
     play('pop'); HL.route();
     setTimeout(() => HL.say('exported', {}, { quiet: true }), 80);
   };
