@@ -2,6 +2,24 @@
 
 All notable changes to Heladero Loco. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.9.0] — 2026-12-05
+### Added
+- **Seasonal costumes:** El Heladero Loco dresses up on his own: a Santa hat from 1 December to 6 January, a witch hat at Halloween, a party hat on New Year's Day and on the app's birthday (12 November), a rose for Sant Jordi and sunglasses in July and August. The hats sit on his head with the wild hair sticking out, and move with him.
+- **Secrets:** tap him five times quickly for his dance and a secret line (new lines in ES, CA and EN). A long press on the version in the footer, or the Konami code on a keyboard, starts a party. Never while you are filling, spinning or rating a tub.
+- **Backup:** before an import the app now shows what the file holds (ratings, tubs, your recipes and ingredients) and asks. On a phone, export opens the share sheet. The copy now also keeps the sound setting. Files exported by earlier versions still import as they are; a file from another app is refused.
+- **Install help for each phone:** on an iPhone the footer explains Share, then "Add to Home Screen"; elsewhere, the browser menu.
+- `npm test` also runs the app on emulated phones (an iPhone and an Android, by touch only), checks the shared kit copy and `app.json`. `docs/PHONE-CHECK.md` lists what only a real phone can confirm.
+
+### Changed
+- The shared parts now come from the **RV Labs kit** (`kit/`, version 1.0.0, a copy synced from the skeleton and never edited here): the intro decision, updates, install, languages, What's new and the changelog page, the footer, backup, costumes and secrets. The app looks and behaves as before, apart from what is listed here.
+- `app.json` says what the app is (names, colours, URLs, storage prefix `heladero`), and the page tags, the manifest and the README header are checked against it. The manifest description now names El Heladero Loco, like the page's; the README pitch is the link preview's English line.
+- Footer: the version is plain text and only "Novedades" is a link.
+- The intro no longer plays with reduced motion, even with `?intro` (the RV Labs rule).
+
+### Fixed
+- With larger system text, the CA/ES/EN switch was cut at the right edge, and the macro labels in the builder overflowed their boxes.
+- Service worker cache `heladero-loco-0.9.0`.
+
 ## [0.8.0] — 2026-12-05
 ### Added
 - **What's new:** a short page for players, in El Heladero Loco's own words, in ES, CA and EN (`data/news.json`). The footer now reads "Heladero Loco v0.8.0 · Novedades" and leads there, with a pink dot when there is news you have not seen. This technical changelog is one tap further, at the bottom of that page.

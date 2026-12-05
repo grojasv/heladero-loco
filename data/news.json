@@ -1,5 +1,16 @@
 [
   {
+    "id": 5,
+    "version": "0.9.0",
+    "date": "2026-12-05",
+    "emoji": "🎅",
+    "text": {
+      "es": "¡Me disfrazo según la época: en diciembre, gorro de Papá Noel! La copia de tus datos ahora se comparte desde el móvil y te dice qué guarda. Y escondo algún secreto: búscalo.",
+      "ca": "Em disfresso segons l’època: al desembre, barret de Pare Noel! La còpia de les teves dades ara es comparteix des del mòbil i et diu què desa. I amago algun secret: busca’l.",
+      "en": "I dress up for the season: a Santa hat in December! Your data copy now shares straight from the phone and tells you what it holds. And I hide a secret: find it."
+    }
+  },
+  {
     "id": 4,
     "version": "0.8.0",
     "date": "2026-12-05",

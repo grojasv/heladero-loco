@@ -30,7 +30,8 @@ Not nutrition or medical advice. Macros are computed from label data, never type
 | Learning | **Ranked history:** past mixes sorted by score, each with "repeat this one". **What works** (0.6.0): average texture, taste and RE-SPIN share of every tub that had a given protein, flavour, extra, or a stabiliser, whatever the amounts. |
 | Copy macros | One line: `Tarrina 3 · 372 kcal · P 49 · C 15 · G 12`. |
 | Machine | Ninja CREAMi NC302EU: tubs of **473 ml**; the EU panel says **LIGHT ICE CREAM**, **EXTRAS** and **RE-SPIN** (the Gemini chat used the US names LITE ICE CREAM and MIX-IN). Freeze at least 24 h; bases between -12 °C and -25 °C. The MAX FILL line is about 400 ml (Guille, 2026-11-12; Ninja does not publish it), and the fill warning uses it. |
-| Backup | Export and import everything as one JSON file, in settings. The home screen reminds Guille when 5 ratings have no backup (0.6.0); "Luego" waits for 5 more. |
+| Backup | Export and import everything as one JSON file, in settings. The home screen reminds Guille when 5 ratings have no backup (0.6.0); "Luego" waits for 5 more. Since 0.9.0 it is the RV Labs kit's backup: the share sheet on a phone, the keys in `app.json` `backup`, the file says what it holds before an import, and older files still import. |
+| Costumes and secrets | 0.9.0, from the RV Labs kit: El Heladero Loco wears a Santa hat at Christmas, a witch hat at Halloween, party hats on New Year and the app's birthday (12 November), a rose on Sant Jordi, sunglasses in summer (`app.json` `costume`). Five quick taps on him: a dance and a secret line; a long press on the version or the Konami code: a party. Never while busy. |
 | Extra screens | Saved recipes, batch shopping total, guides and fixes. |
 | Style | **Retro ice cream lab:** pastel mint, strawberry pink and vanilla cream with a dark ink outline, rounded cartoon type, light and dark. |
 | Animation | 0.7.0 adds an intro (lab doors, mascot, dripping name; since 0.7.1 once per app open, on the tubs screen only, about 2 s), the freezer home screen, tubs that show their contents, flying ingredients, the machine panel, a scoop tower, a record card and badges (earned from the diary alone; `heladero.badges` only remembers which were announced). All in `fx.js` and CSS, no image files. Soft and playful: ingredients drop into the tub, frost grows while freezing, a sparkle when ready, the tub spins, the mascot reacts. Honour `prefers-reduced-motion`. |
@@ -69,7 +70,7 @@ clock, not stored. The 24 h is a setting.
 - **Shopping:** pick the recipes and number of tubs; get the total of each ingredient.
 - **Pantry:** the ingredient list (`I<n>`), with add and edit.
 - **Guides:** layer separation, crumbly texture, the mix-in tunnel, the no-wash flavour order for a batch.
-- **Settings:** number of tubs, freeze hours, export, import. Footer: version and What's new (`data/news.json`, since 0.8.0), which links to the technical changelog.
+- **Settings:** number of tubs, freeze hours, sound, export, import (the kit's backup section). Footer (the kit's): the disclaimer, the install button with this phone's steps, the version and What's new (`data/news.json`, since 0.8.0), which links to the technical changelog.
 
 ## Data
 
@@ -99,7 +100,8 @@ and `flavours: [{ id, name, color }]`; the first flavour's colour fills the tub.
 - `tubs`: `[{ state: empty|frozen|spun, mix, filledAt, readySeen, extras, spunAt }]` (the index is the slot).
 - `log`: `[{ at, mix, extras, filledAt, macros, texture, taste, respin, note }]`, newest first, at most 500.
 - `recipes`: `[{ n, name, mix }]`
-- `pantry`: added and edited ingredients. `settings`: `{ tubs: 7, freezeHours: 24, lang }`.
+- `pantry`: added and edited ingredients. `settings`: `{ tubs: 7, freezeHours: 24 }`. Also `lang`, `mute` (`'1'`/`'0'`), `badges`, `recipeSeq`, `ingSeq`, `lastFlavour`.
+- Kept by the shell and the kit, not in the backup: `newsSeen`, `lastVersion`, `backupAt`, `backupSnooze`.
 
 A `mix` is `[{ ing, amount, flavour? }]`. Two log entries are the same mix when their ingredients, amounts, flavour and extras
 match; the ranked history groups on that.
@@ -131,12 +133,12 @@ products, as Guille asked, taken from copies of the label because aldi.es shows 
 - **R2 Whey estándar:** 280 ml soy drink, 45 g Only Whey Zero, 50 g banana, ¼ tsp xanthan gum, a pinch of salt.
 - Process for both: blend 30 s, freeze 24 h flat, LIGHT ICE CREAM, RE-SPIN with 1 tbsp of soy drink if crumbly.
 
-## Shell (shared with gym-coach)
-Plain HTML/CSS/JS, no build step, relative paths only.
+## Shell (the RV Labs kit since 0.9.0)
+Plain HTML/CSS/JS, no build step, relative paths only. The shared parts come from the RV Labs kit (`kit/`, synced from the skeleton, never edited here); `app.json` says what the app is.
 - **Install:** `manifest.webmanifest` + a network-first `sw.js`. Since 0.8.0 a new version reloads the app once when it takes over, never while the player is busy (`HL.busy`).
 - **Version:** one `VERSION` in `app.js`, shown in the footer, matching `CHANGELOG.md` (Keep a Changelog, SemVer).
 - **Mascot:** `mascot.js` (UMD) + `scripts/make-icons.mjs` for the icons.
-- **Checks:** `scripts/validate.mjs` for the data (unique numbers, all 3 languages, macros present).
+- **Checks:** `npm test`: `scripts/validate.mjs` for the data (unique numbers, all 3 languages, macros present), the kit and `app.json` checks, the browser tests and the emulated phones (`scripts/test-phone.mjs`).
 - **Sizes:** 320×568 and 390×844, light and dark.
 
 ## Code layout

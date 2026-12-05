@@ -242,7 +242,7 @@ await test('shell: footer, What\'s new, changelog, mute, install help, the masco
   await page.locator('.foot .ver a[href="#/news"]').click();
   await page.locator('.news li').first().waitFor();
   assert.match(await page.locator('.title').innerText(), /What’s new/);
-  assert.match(await page.locator('.news li').first().innerText(), new RegExp(`v${VERSION.replace(/\./g, '\\.')}[\\s\\S]*updates itself`), 'the newest entry first, for players, in English');
+  assert.match(await page.locator('.news li').first().innerText(), new RegExp(`v${VERSION.replace(/\./g, '\\.')}[\\s\\S]*Santa hat`), 'the newest entry first, for players, in English');
   await page.locator('a[href="#/changelog"]').click();
   await page.locator('#clog h3').first().waitFor();
   assert.match(await page.locator('#clog').innerText(), new RegExp(VERSION.replace(/\./g, '\\.')), 'the changelog shows this version');

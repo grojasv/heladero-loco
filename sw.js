@@ -2,7 +2,7 @@
 // Network-first for everything, so a new release is never hidden behind the cache; the cache is only the offline
 // fallback. CACHE is heladero-loco-<VERSION>, so every release gets a new cache and activate deletes the old ones.
 // GitHub Pages sends max-age=600, so fetches use cache: 'no-cache' (revalidate with the ETag; a 304 is cheap).
-const CACHE = 'heladero-loco-0.8.0';
+const CACHE = 'heladero-loco-0.9.0';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'fx.js', 'builder.js', 'spin.js', 'history.js', 'more.js', 'mascot.js', 'sound.js', 'manifest.webmanifest', 'app.json', 'CHANGELOG.md',
   'kit/intro.js', 'kit/kit.css', 'kit/core.js', 'kit/update.js', 'kit/install.js', 'kit/i18n.js', 'kit/news.js', 'kit/footer.js', 'kit/backup.js', 'kit/season.js', 'kit/secrets.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'data/lines.json', 'data/ingredients.json', 'data/recipes.json', 'data/guides.json', 'data/news.json'];
