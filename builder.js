@@ -164,6 +164,7 @@
       </div>`;
     if (shown && why) view.querySelectorAll('.bench .macros .m b').forEach((b, i) => { const k = ['kcal', 'protein', 'carbs', 'fat'][i]; HL.fx?.count(b, shown[k], m[k]); });
     shown = m;
+    HL.busy(draft.mix.length > 0, 'build'); // a mix that is not in the freezer yet lives only here: no update reload
     const over = vol > HL.FILL_ML;
     if (over && !wasOver) { play('oops'); HL.say('overfill'); }
     wasOver = over;
@@ -176,6 +177,7 @@
       const fresh = !draft || draft.slot !== slot;
       if (fresh) draft = { slot, mix: [], count: 1 };
       wasOver = HL.mixVolume(draft.mix) > HL.FILL_ML;
+      HL.busy(true, 'screen'); // filling a tub: no update reload until the player leaves this screen
       picker.open(draft.mix, draw);
       shown = null;
       draw();
@@ -201,6 +203,7 @@
     draft = null;
     play('frost');
     HL.go('#/');
+    HL.busy(false, 'build'); // saved: a waiting update may reload once the freezer is on screen
     setTimeout(() => HL.say('frozen', {}, { pose: 'freeze' }), 80);
   };
 })();

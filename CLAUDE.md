@@ -22,6 +22,7 @@ Phone-first app to build protein ice cream tubs for the Ninja CREAMi NC302EU: in
 
 ## Shell
 - PWA: `manifest.webmanifest` + `sw.js` (network-first). New files go in `SHELL`.
+- Updates: `app.js` checks for a new `sw.js` whenever the app comes back to the screen and reloads once when a new version takes over, never on the first install and never while busy. Anything that holds unsaved input calls `HL.busy(true, name)` … `HL.busy(false, name)`; the name `'screen'` is dropped on every route change (filling a tub, the machine, rating, a form with something typed in it).
 - Icons and `docs/mascot.svg`: `npm run icons` (`scripts/make-icons.mjs`, Google Chrome through playwright-core). Never edit them by hand; look at them after.
 - All data on the phone is in `localStorage` under `heladero.*`; settings has export and import.
 - Check 320×568 and 390×844, light and dark, after any UI change. Run with `npm start` (port 8767) or `python3 -m http.server 8767`.

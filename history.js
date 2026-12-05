@@ -168,10 +168,22 @@
         <button type="button" class="btn block" data-act="rate-save"${okToSave ? '' : ' disabled'}>⭐ ${esc(t('saveRating'))}</button>
         <button type="button" class="btn small ghost" data-act="tub-empty" data-slot="${slot}">🗑 ${esc(t('skipRating'))}</button>
       </div>`;
+    // The note and the RE-SPIN box are kept in the draft as they change, so they survive leaving the screen.
+    document.getElementById('rateNote').addEventListener('input', () => { keepInputs(); rateBusy(); });
+    document.getElementById('rateRespin').addEventListener('change', () => { keepInputs(); rateBusy(); });
+    rateBusy();
   }
   const keepInputs = () => {
     draft.respin = !!document.getElementById('rateRespin')?.checked;
     draft.note = document.getElementById('rateNote')?.value ?? draft.note;
+  };
+  // A rating started but not saved lives only in memory: no update reload while it lasts.
+  const rateBusy = () => HL.busy(!!draft && !!(draft.texture || draft.taste || draft.respin || draft.note.trim()), 'rate');
+  // Emptying the tub without rating it drops the draft too.
+  const emptyTub = acts['tub-empty'];
+  acts['tub-empty'] = (el, e) => {
+    emptyTub(el, e);
+    if (draft && HL.tubs()[draft.slot]?.state !== 'spun') { draft = null; HL.busy(false, 'rate'); }
   };
   routes.rate = {
     tab: 'home',
@@ -180,6 +192,7 @@
       if (!tub || tub.state !== 'spun') { HL.go('#/'); return; }
       const fresh = !draft || draft.slot !== slot;
       if (fresh) draft = { slot, texture: 0, taste: 0, respin: false, note: '' };
+      HL.busy(true, 'screen'); // rating a tub: no update reload until the player leaves this screen
       drawRate();
       if (fresh) HL.say('rateIntro', {}, { quiet: true });
     },
@@ -213,6 +226,7 @@
       HL.say(record ? 'record' : score >= 4.5 ? 'rateTop' : score < 3 ? 'rateLow' : 'rateMid');
       if (record) HL.fx?.reward({ emoji: '🏆', title: t('newRecord'), lines: [t('recordLine', { s: score.toFixed(1) }), ...fresh.map((b) => `${b.icon} ${t(b.name)}`)] });
       else if (fresh.length) HL.fx?.reward({ emoji: fresh[0].icon, title: t('newBadge'), lines: fresh.map((b) => t(b.name)) });
+      HL.busy(false, 'rate'); // saved, and a reward card (if any) holds a waiting update until it closes
     }, 80);
   };
   // A burst of sprinkles over the screen.

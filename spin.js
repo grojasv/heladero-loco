@@ -44,6 +44,7 @@
     const slot = +el.dataset.slot;
     if (!confirm(t('emptyAsk', { n: slot + 1 }))) return;
     HL.setTub(slot, { state: 'empty' });
+    if (draft?.slot === slot) { draft = null; HL.busy(false, 'spin'); }
     play('pop');
     HL.go('#/');
     setTimeout(() => HL.say('emptied'), 80);
@@ -112,6 +113,7 @@
         <button type="button" class="btn mint block" data-act="spin-done">🌀 ${esc(t('spunDone'))}</button>
         <button type="button" class="btn small ghost" data-act="tub-empty" data-slot="${slot}">🗑 ${esc(t('emptyTub'))}</button>
       </div>`;
+    HL.busy(draft.extras.length > 0, 'spin'); // extras chosen but not spun yet: no update reload
   }
   routes.spin = {
     tab: 'home',
@@ -121,6 +123,7 @@
       if (HL.tubInfo(s.tub).view !== 'ready' && forced !== s.slot) { HL.go(`#/tub/${s.slot + 1}`); return; }
       const fresh = !draft || draft.slot !== s.slot;
       if (fresh) draft = { slot: s.slot, extras: [] };
+      HL.busy(true, 'screen'); // at the machine: no update reload until the player leaves this screen
       HL.picker.open(draft.extras, drawSpin);
       drawSpin();
       if (fresh) HL.say('spinIntro', {}, { quiet: true });
@@ -131,6 +134,7 @@
     const slot = draft.slot, tub = HL.tubs()[slot];
     el.disabled = true;
     el.textContent = `🌀 ${t('running')}`;
+    HL.busy(true, 'machine'); // the machine is running: no update reload until the tub is saved
     const calm = HL.fx?.calm(), machine = document.getElementById('ninja');
     const done = { ...tub, state: 'spun', extras: draft.extras.map((x) => ({ ...x })), spunAt: Date.now() };
     machine?.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
@@ -148,6 +152,7 @@
       HL.setTub(slot, done);
       draft = null; forced = -1;
       HL.go(routes.rate ? `#/rate/${slot + 1}` : '#/');
+      HL.busy(false, 'spin'); HL.busy(false, 'machine'); // saved; 'screen' holds until the next screen is drawn
       setTimeout(() => HL.say('spun', {}, { pose: 'cheer' }), 80);
     }, calm ? 600 : 2500);
   };

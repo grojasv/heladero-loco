@@ -127,6 +127,7 @@
   acts['shop-step'] = (el) => {
     const n = +el.dataset.n;
     counts[n] = Math.max(0, Math.min(30, (counts[n] || 0) + +el.dataset.dir));
+    HL.busy(Object.values(counts).some(Boolean), 'shop'); // the counts live only in memory: no update reload while any is set
     play('tick');
     const y = window.scrollY; drawShop(); window.scrollTo(0, y);
   };

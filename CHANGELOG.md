@@ -4,6 +4,7 @@ All notable changes to Heladero Loco. Format: [Keep a Changelog](https://keepach
 
 ## [0.8.0] — 2026-12-05
 ### Fixed
+- **Updates arrive by themselves.** The app looks for a new version each time it comes back to the screen, and when one takes over it reloads once. Never on the very first install, and never while you are in the middle of something: filling a tub, the machine step, rating a tub (even if you step away from it half done), the shopping counts, a form with something typed in it, or a new record or badge card. It waits until that is done, so nothing you saved or typed is lost. After an update, El Heladero Loco says which version is running.
 - **Intro:** it is now decided before the screen first draws, so the freezer no longer flashes for a moment before the lab doors close over it. The intro itself is the same: once per app open, on the tubs screen only, tap to skip.
 - Service worker cache `heladero-loco-0.8.0`.
 

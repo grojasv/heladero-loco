@@ -81,7 +81,8 @@
       ${lines.map((l) => `<p>${esc(l)}</p>`).join('')}<div class="reward-head">${window.Heladero ? window.Heladero.head('cheer') : ''}</div>
       <small>${esc(t('tapClose'))}</small></div>`;
     document.body.append(el);
-    const close = () => el.remove();
+    HL.busy(true, 'reward'); // a new record or badge is shown once: no update reload over it
+    const close = () => { el.remove(); HL.busy(false, 'reward'); };
     el.addEventListener('click', close);
     setTimeout(close, 6000);
     HL.sprinkles?.();

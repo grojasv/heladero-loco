@@ -29,6 +29,7 @@ window.HL = (() => {
     mute: { es: 'Sonido', ca: 'So', en: 'Sound' },
     hello: { es: '¡Bienvenido al laboratorio, maestro del frío!', ca: 'Benvingut al laboratori, mestre del fred!', en: 'Welcome to the lab, master of the cold!' },
     soon: { es: 'Esa máquina aún no está montada. ¡Pronto!', ca: 'Aquesta màquina encara no està muntada. Aviat!', en: 'That machine is not built yet. Soon!' },
+    updated: { es: '¡Versión {v}, recién salida del laboratorio!', ca: 'Versió {v}, acabada de sortir del laboratori!', en: 'Version {v}, fresh out of the lab!' },
     kcal: { es: 'kcal', ca: 'kcal', en: 'kcal' },
     mP: { es: 'P', ca: 'P', en: 'P' },
     mC: { es: 'C', ca: 'C', en: 'C' },
@@ -302,6 +303,8 @@ window.HL = (() => {
   let current = '';
   function route() {
     if (!loaded) return;
+    busyWith.delete('screen'); // leaving a screen drops what it was holding on screen only
+    if (reloadPending && !busyWith.size) { location.reload(); return; } // a new version arrived while the app was busy
     const [, name = 'home', arg] = location.hash.match(/^#\/([\w-]+)(?:\/(.+))?$/) || [];
     const r = routes[name] || routes.home;
     current = routes[name] ? name : 'home';
@@ -373,19 +376,62 @@ window.HL = (() => {
     if (b) setLang(b.dataset.lang);
   });
   window.addEventListener('hashchange', route);
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { /* offline cache is optional */ });
+
+  // ---------- updates ----------
+  // The browser checks sw.js on every open; we check again whenever the app comes back to the screen (an installed
+  // app resumed from the background never reloads by itself). When a new version takes over, the page reloads once
+  // to run the new code, but never while the player is in the middle of something: HL.busy(true, who) … HL.busy(false, who).
+  // Filling a tub, the machine step and rating a tub are busy while they are on screen ('screen', dropped by route())
+  // and while their unsaved draft lasts; so is any form with something typed in it, and the reward card.
+  const busyWith = new Set();
+  let reloadPending = false;
+  function setBusy(on, who = 'app') {
+    if (on) busyWith.add(who); else busyWith.delete(who);
+    if (!busyWith.size && reloadPending) location.reload();
+  }
+  // Typing into a form on screen counts as busy until the player leaves that screen (or saves, which leaves it).
+  const typing = (e) => { if (e.target.matches?.('input:not([type=file]), textarea, select')) setBusy(true, 'screen'); };
+  view.addEventListener('input', typing);
+  view.addEventListener('change', typing);
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    let hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register('sw.js').then((reg) => {
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => { /* offline */ }); });
+    }).catch(() => { /* the offline cache is optional */ });
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      // The first install claims a page that was running without a worker: the code is the same, so no reload. Only that
+      // first change is skipped: a release that comes out while this page is still open must reload it too.
+      if (!hadController) { hadController = true; return; }
+      if (reloadPending) return;
+      reloadPending = true;
+      if (!busyWith.size) location.reload();
+    });
+  }
+  // True once after the running version changed. A first visit is not an update; a player from before 0.8.0
+  // (who has a saved language but no lastVersion yet) is.
+  function justUpdated(returning) {
+    const last = store.get('lastVersion');
+    store.set('lastVersion', VERSION);
+    return last ? last !== VERSION : returning;
+  }
 
   let loaded = false;
   const get = (f, d) => fetch(`data/${f}`, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(f); return r.json(); }).catch(() => d);
   // Runs after every script has registered its routes.
   window.addEventListener('DOMContentLoaded', () => {
     Promise.all([get('lines.json', {}), get('ingredients.json', {}), get('recipes.json', []), get('guides.json', [])])
-      .then(([lines, ingredients, recipes, guides]) => { Object.assign(data, { lines, ingredients, recipes, guides }); loaded = true; setLang(lang); });
+      .then(([lines, ingredients, recipes, guides]) => {
+        Object.assign(data, { lines, ingredients, recipes, guides });
+        const returning = store.get('lang') != null; // setLang saves it, so only a player who opened the app before has it
+        loaded = true;
+        setLang(lang);
+        if (justUpdated(returning)) setTimeout(() => say('updated', { v: VERSION }, { quiet: true, pose: 'cheer' }), $('intro') ? 2400 : 600);
+      });
   });
 
   return {
     VERSION, FILL_ML, T, t, esc, $, view, store, settings, data, pantry, ing, ingName, macros, macroLine, macroBar, amountText, mixVolume,
     tubs, saveTubs, setTub, tubInfo, tubSvg, tubColor, flavourName, leftText, mascot, line, say, copyText, routes, acts, tabs, go, route,
-    dateFmt, timeFmt, num, r0, get lang() { return lang; },
+    dateFmt, timeFmt, num, r0, busy: setBusy, get lang() { return lang; },
   };
 })();

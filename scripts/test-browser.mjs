@@ -2,8 +2,10 @@
 // Needs `npm install` once (dev tooling only: the app itself has no dependencies) and Google Chrome.
 // Covers what the app does today: it loads with no page errors, the intro (plays with no flash of the freezer, a tap skips it, no replay in the same
 // session, ?intro forces it, never on a deep link, off with reduced motion), the language switch, the tub cycle
-// (fill, freeze, spin, rate, history), the other tabs and screens, the footer, mute and install help, the service worker
-// (cache named after the version, offline), and that nothing is cut off at 320×568 and 390×844 in light and dark.
+// (fill, freeze, spin, rate, history), the other tabs and screens, the footer, mute and install help, the update flow with a
+// real service worker (no reload on the first install, none while filling a tub, rating one or typing in a form, one reload
+// after, nothing saved lost, the cache named after the version), offline, and that nothing is cut off at 320×568 and
+// 390×844 in light and dark.
 // Any page error or console error fails the test.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -15,7 +17,8 @@ try { ({ chromium } = await import('playwright-core')); } catch { console.error(
 
 const ID = 'heladero-loco', STORE = 'heladero'; // the cache and intro key use the repo name; localStorage keeps its older prefix
 const VERSION = readFileSync(join(ROOT, 'app.js'), 'utf8').match(/const VERSION = '([^']+)'/)[1];
-const server = await serve();
+let release = 0; // the update test raises this to serve a newer sw.js, as if a new version came out
+const server = await serve({ rewrite: (file, body) => (release && file === '/sw.js' ? body.toString().replace(/const CACHE = '([^']+)'/, `const CACHE = '$1-r${release}'`) : body) });
 const URL_ = server.url;
 const browser = await chromium.launch({ channel: 'chrome' });
 const HOUR = 3600e3;
@@ -243,17 +246,100 @@ await test('shell: footer, changelog, mute, install help, the mascot talks', {},
   assert.ok((await page.locator('#bubble').innerText()).trim().length > 0, 'a tap on the mascot gets a line');
 });
 
-// ---------- the service worker ----------
-await test('service worker: cache named after the version, the app works offline', { sw: true }, async (page, ctx) => {
+// ---------- updates and offline (a real service worker) ----------
+// A new release: sw.js changes, the app comes back to the screen, the new worker takes over (controllerchange).
+// With { reload: true } it waits for the page to reload instead.
+async function newRelease(page, n, { reload = false } = {}) {
+  release = n;
+  const loaded = reload && page.waitForEvent('load', { timeout: 8000 });
+  await page.evaluate(() => {
+    window.__took = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { window.__took = true; }, { once: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  if (loaded) { await loaded; return; }
+  await page.waitForFunction(() => window.__took, null, { timeout: 8000 });
+  await page.waitForTimeout(400);
+}
+const mark = (page) => page.evaluate(() => { window.__same = 1; }); // gone after a reload
+const same = (page) => page.evaluate(() => window.__same === 1);
+await test('updates: none on first install, wait while filling a tub, rating one or typing in a form, then reload once, nothing lost, offline', { sw: true }, async (page, ctx) => {
+  release = 0;
   await hub(page);
   await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 8000 });
+  await mark(page);
+  await page.waitForTimeout(400);
+  assert.ok(await same(page), 'the first install does not reload the page');
   assert.deepEqual(await page.evaluate(() => caches.keys()), [`${ID}-${VERSION}`], 'the cache is named after the version');
+
+  // Filling a tub: the update waits, and the reload comes once the tub is in the freezer.
+  await page.locator('.tub').first().click();
+  await page.locator('.fridge').waitFor();
+  await page.locator('[data-act=ing-add]').first().click();
+  await newRelease(page, 1); // the first install was skipped, this one in the same session counts
+  assert.ok(await same(page), 'no reload while filling a tub');
+  assert.equal(await page.locator('.bench ~ .mix li, ul.mix li').count(), 1, 'the mix is still on the bench');
+  let reloaded = page.waitForEvent('load', { timeout: 5000 });
+  await page.locator('[data-act=build-freeze]').click();
+  await reloaded;
+  await page.locator('#tubs').waitFor();
+  assert.ok(!(await same(page)), 'reloaded once the tub was in the freezer');
+  assert.equal((await stored(page, 'tubs'))[0].state, 'frozen', 'the frozen tub is saved');
+  assert.deepEqual(await page.evaluate(() => caches.keys()), [`${ID}-${VERSION}-r1`], 'the new version runs, the old cache is gone');
+
+  // Rating a tub: a note typed and a score picked wait through an update, even away from the screen, until saved.
+  await page.evaluate(([s, mix]) => { const k = `${s}.tubs`, l = JSON.parse(localStorage.getItem(k)); l[1] = { state: 'spun', mix, extras: [], filledAt: Date.now() - 864e5, spunAt: Date.now() }; localStorage.setItem(k, JSON.stringify(l)); }, [STORE, MIX]);
+  await page.goto(`${URL_}#/rate/2`);
+  await page.locator('.rate').waitFor();
+  await mark(page);
+  await page.locator('[data-act=rate-set][data-key=texture][data-v="4"]').click();
+  await page.locator('#rateNote').fill('Cremoso');
+  await newRelease(page, 2);
+  assert.ok(await same(page), 'no reload while rating');
+  await page.locator('.nav a[href="#/history"]').click(); // away and back: the draft is still there
+  await page.waitForTimeout(300);
+  assert.ok(await same(page), 'no reload with a rating half done, even on another screen');
+  await page.goto(`${URL_}#/rate/2`);
+  assert.equal(await page.locator('#rateNote').inputValue(), 'Cremoso', 'the note is kept');
+  await page.locator('[data-act=rate-set][data-key=taste][data-v="5"]').click();
+  await page.locator('[data-act=rate-save]').click();
+  await page.locator('.reward').waitFor(); // the first rating earns a badge: the card holds the update too
+  await page.waitForTimeout(300);
+  assert.ok(await same(page), 'no reload over the reward card');
+  reloaded = page.waitForEvent('load', { timeout: 5000 });
+  await page.locator('.reward').click();
+  await reloaded;
+  await page.locator('.title').first().waitFor();
+  assert.ok(!(await same(page)), 'reloaded once the rating was saved and the card closed');
+  const log = await stored(page, 'log');
+  assert.equal(log.length, 1);
+  assert.equal(log[0].note, 'Cremoso', 'the rating is saved with its note');
+
+  // A form with something typed in it: the update waits until the player leaves it.
+  await page.goto(`${URL_}#/pantry/new`);
+  await page.locator('#ingForm').waitFor();
+  await mark(page);
+  await newRelease(page, 3, { reload: true }); // an untouched form is no reason to wait
+  assert.ok(!(await same(page)), 'reloaded on an untouched form');
+  await page.locator('#ingForm').waitFor();
+  await mark(page);
+  await page.locator('#f-name').fill('Mango');
+  await newRelease(page, 4);
+  assert.ok(await same(page), 'no reload while a form has something typed in it');
+  reloaded = page.waitForEvent('load', { timeout: 5000 });
+  await page.locator('.back').click();
+  await reloaded;
+  await page.locator('.title').waitFor();
+  assert.match(page.url(), /#\/pantry$/, 'the reload keeps the screen the player went to');
+
+  release = 0;
+  await page.goto(URL_);
   await ctx.setOffline(true);
   await page.reload();
   await page.locator('#tubs .tub').first().waitFor();
   await page.goto(`${URL_}#/recipes`);
   await page.locator('.title').waitFor();
-  await page.goto(`${URL_}#/build/1`);
+  await page.goto(`${URL_}#/build/3`);
   assert.ok(await page.locator('.fridge [data-act=ing-add]').count() > 0, 'offline, the app and its data load from the cache');
   await ctx.setOffline(false);
 });

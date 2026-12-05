@@ -133,7 +133,7 @@ products, as Guille asked, taken from copies of the label because aldi.es shows 
 
 ## Shell (shared with gym-coach)
 Plain HTML/CSS/JS, no build step, relative paths only.
-- **Install:** `manifest.webmanifest` + a network-first `sw.js`.
+- **Install:** `manifest.webmanifest` + a network-first `sw.js`. Since 0.8.0 a new version reloads the app once when it takes over, never while the player is busy (`HL.busy`).
 - **Version:** one `VERSION` in `app.js`, shown in the footer, matching `CHANGELOG.md` (Keep a Changelog, SemVer).
 - **Mascot:** `mascot.js` (UMD) + `scripts/make-icons.mjs` for the icons.
 - **Checks:** `scripts/validate.mjs` for the data (unique numbers, all 3 languages, macros present).
