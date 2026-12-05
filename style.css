@@ -84,7 +84,7 @@ button { font: inherit; color: inherit; }
 
 /* ---------- hero ---------- */
 .hero { display: flex; align-items: center; gap: 6px; margin: 4px 0 6px; }
-.mascot { flex: 0 0 118px; border: 0; background: none; padding: 0; cursor: pointer; }
+.mascot { flex: 0 0 118px; border: 0; background: none; padding: 0; padding-top: var(--kit-hat-room-px, 0px); cursor: pointer; } /* a seasonal hat rises above him: kit/season.js measures the room */
 .mascot svg { display: block; width: 100%; height: auto; }
 .mascot .hl-head { animation: bob 3.2s ease-in-out infinite; transform-origin: 0 40px; }
 .mascot .hl-cone { animation: sway 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
@@ -128,9 +128,11 @@ body.talking .hl-mouth { animation: talk 0.22s ease-in-out infinite; transform-b
 
 /* ---------- macros ---------- */
 .macros { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.macros .m { min-width: 0; overflow: hidden; background: var(--card); border: 2px solid var(--edge); border-radius: 12px; text-align: center; padding: 4px 2px 3px; line-height: 1.1; }
+.macros .m { container-type: inline-size; min-width: 0; overflow: hidden; background: var(--card); border: 2px solid var(--edge); border-radius: 12px; text-align: center; padding: 4px 2px 3px; line-height: 1.1; }
 .macros .m b { display: block; font: 800 1.25rem var(--display); } .macros .m small { font-size: 0.6em; margin-left: 1px; }
-.macros .m span { display: block; overflow: hidden; text-overflow: ellipsis; font-size: min(0.66rem, 2.9vw); font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.3px; }
+.macros .m span { display: block; overflow: hidden; text-overflow: ellipsis; font-size: min(0.66rem, 2.9vw, 13cqi); font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.3px; line-height: 1.35; } /* room for accents and descenders: it clips (ellipsis) */
+/* A narrow box (beside the tub, large text, a small phone): the label in lower case and sized to the box, so it is never cut */
+@container (max-width: 72px) { .macros .m span { text-transform: none; letter-spacing: 0; font-size: min(0.66rem, 2.9vw, 19cqi); } }
 .macros .m.kcal { background: var(--vanilla); color: #2b2140; } .macros .m.kcal span { color: #6d5a2a; }
 .macros.bump .m b { animation: pop 0.25s ease; }
 
@@ -197,7 +199,7 @@ body.talking .hl-mouth { animation: talk 0.22s ease-in-out infinite; transform-b
 .mix-name small { display: block; font-weight: 700; color: var(--muted); font-size: 0.72rem; }
 sup { color: var(--pink-dark); font-weight: 800; margin-left: 1px; }
 .stepper { display: inline-flex; align-items: center; border: 2px solid var(--edge); border-radius: 999px; background: var(--bg); overflow: hidden; flex: none; }
-.stepper button { border: 0; background: var(--vanilla); color: #2b2140; width: 34px; height: 34px; font: 800 1.2rem var(--display); cursor: pointer; }
+.stepper button { border: 0; background: var(--vanilla); color: #2b2140; min-width: 34px; min-height: 34px; padding: 0 4px; font: 800 1.2rem/1 var(--display); cursor: pointer; } /* line-height 1: the glyph stays inside the button at 160 % text */
 .stepper button:active { background: var(--mint); }
 .stepper b { min-width: 62px; text-align: center; font: 800 0.9rem var(--body); padding: 0 4px; }
 .x { border: 0; background: none; font-size: 1rem; font-weight: 800; color: var(--muted); padding: 6px 4px; cursor: pointer; }
@@ -224,7 +226,7 @@ sup { color: var(--pink-dark); font-weight: 800; margin-left: 1px; }
 .count { display: flex; align-items: center; justify-content: space-between; font-weight: 800; }
 @keyframes fall { to { top: 26px; opacity: 0.2; transform: translateX(-50%) scale(0.7) rotate(40deg); } }
 @keyframes squish { 40% { transform: scale(1.06, 0.94); } 70% { transform: scale(0.97, 1.03); } }
-@media (max-width: 350px) { .stepper b { min-width: 52px; } .stepper button { width: 30px; } .bench-tub { flex-basis: 58px; } .macros .m b { font-size: 1.05rem; } }
+@media (max-width: 350px) { .stepper b { min-width: 52px; } .stepper button { min-width: 30px; } .bench-tub { flex-basis: 58px; } .macros .m b { font-size: 1.05rem; } }
 .mix-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 8px; row-gap: 4px; }
 .mix-row .ing-emoji { grid-row: 1 / 3; align-self: center; }
 .mix-row .x { grid-column: 3; grid-row: 1; }
@@ -259,7 +261,7 @@ sup { color: var(--pink-dark); font-weight: 800; margin-left: 1px; }
 .field { display: grid; gap: 4px; font-weight: 800; font-size: 0.9rem; }
 .field input, .field textarea, .field select { font: 600 1rem var(--body); color: var(--ink); background: var(--bg); border: 2px solid var(--edge); border-radius: 12px; padding: 8px 10px; width: 100%; }
 .center { text-align: center; margin: 0; }
-.hint { margin: -4px 0 12px; font-size: 0.85rem; }
+.hint, .kit-news-sub { margin: -4px 0 12px; font-size: 0.85rem; }
 
 /* What's new: one card per entry, the emoji in a candy-coloured tile; a dot in the footer for unseen news */
 .news { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 12px; }
@@ -299,7 +301,7 @@ sup { color: var(--pink-dark); font-weight: 800; margin-left: 1px; }
 .guide summary { font: 800 1.02rem var(--display); cursor: pointer; }
 .guide ol { margin: 10px 0 2px; padding-left: 20px; display: grid; gap: 6px; font-size: 0.92rem; }
 .diary li { align-items: center; } .diary .stepper b { min-width: 54px; }
-@media (max-width: 350px) { .macros { gap: 4px; } .macros .m span { text-transform: none; letter-spacing: 0; font-size: 0.6rem; } .bench { gap: 8px; padding: 8px; } }
+@media (max-width: 350px) { .macros { gap: 4px; } .macros .m span { text-transform: none; letter-spacing: 0; } .bench { gap: 8px; padding: 8px; } }
 
 /* insights and the backup nudge */
 .sub { font: 800 0.95rem var(--display); margin: 12px 2px 6px; }
@@ -340,8 +342,7 @@ sup { color: var(--pink-dark); font-weight: 800; margin-left: 1px; }
 @keyframes breathe { 50% { transform: scale(1.012, 1.02); } }
 @keyframes dance { 0%, 100% { transform: rotate(0) translateY(0); } 25% { transform: rotate(-12deg) translateY(-8px); } 75% { transform: rotate(12deg) translateY(-8px); } }
 
-/* intro: kit/intro.js in <head> adds .intro-on to <html> before the first paint; fx.js plays the layer (Kit.intro.play) */
-.intro-on body > :not(#intro) { visibility: hidden; }
+/* intro: kit/intro.js in <head> adds .kit-intro to <html> before the first paint (kit.css hides the app under it); fx.js plays the layer (Kit.intro.play) */
 .intro { position: fixed; inset: 0; z-index: 100; background: var(--paper); background-color: var(--bg); overflow: hidden; cursor: pointer; transition: opacity 0.35s ease; }
 .intro.out { opacity: 0; pointer-events: none; }
 .intro.skip { opacity: 0; pointer-events: none; transition-duration: 0.15s; }

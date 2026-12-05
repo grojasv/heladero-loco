@@ -92,6 +92,28 @@ async function fits(page, selectors, where) {
   }, selectors);
   assert.deepEqual(bad, [], where);
 }
+// Labels that would fall back to an ellipsis must still be whole, and a stepper's − and + must sit inside their buttons
+// (the stepper clips them: their line must fit the button's height, a line-height of 'normal' does not at large text).
+async function whole(page, selectors, where) {
+  const bad = await page.evaluate((sels) => sels.flatMap((sel) => [...document.querySelectorAll(sel)].filter((e) => e.getClientRects().length).flatMap((e) => {
+    const out = [], label = `${sel} «${e.textContent.trim()}»`;
+    if (e.scrollWidth > e.clientWidth + 1) out.push(`${label} is cut (${e.scrollWidth}px in ${e.clientWidth}px)`);
+    if (e.closest('.stepper') && e.tagName === 'BUTTON') {
+      const lh = parseFloat(getComputedStyle(e).lineHeight) || 1.6 * parseFloat(getComputedStyle(e).fontSize);
+      if (lh > e.clientHeight + 1) out.push(`${label}: its line (${Math.round(lh)}px) is taller than the button (${e.clientHeight}px)`);
+    }
+    return out;
+  })), selectors);
+  assert.deepEqual(bad, [], where);
+}
+// The seasonal hat (kit/season.js) never rises into the header: the mascot keeps the room it needs (--kit-hat-room-px).
+async function hatClear(page, where) {
+  const r = await page.evaluate(() => {
+    const hat = document.querySelector('#heroMascot .kit-costume'), top = document.querySelector('.top');
+    return hat ? { hat: hat.getBoundingClientRect().top, header: top.getBoundingClientRect().bottom } : null;
+  });
+  if (r) assert.ok(r.hat >= r.header - 1, `${where}: the hat (top ${Math.round(r.hat)}) rises into the header (bottom ${Math.round(r.header)})`);
+}
 const HOUR = 3600e3, MIX = [{ ing: 'bebida-soja', amount: 250 }, { ing: 'platano', amount: 60 }];
 const tubsSeed = () => [
   { state: 'frozen', mix: MIX, filledAt: Date.now() - 30 * HOUR, readySeen: true },
@@ -203,9 +225,9 @@ if (live) {
     });
 
     // ---------- larger system text ----------
-    for (const dark of [false, true]) {
-      await test('text raised to 130%: nothing cut, no sideways scroll', phone, { dark, seed: { tubs: tubsSeed() } }, async (page) => {
-        await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = '130%'; }));
+    for (const [dark, size] of [[false, 130], [true, 130], [false, 160]]) {
+      await test(`text raised to ${size}%: nothing cut, no sideways scroll`, phone, { dark, seed: { tubs: tubsSeed() } }, async (page) => {
+        await page.addInitScript((size) => document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = `${size}%`; }), size);
         await hub(page);
         await fits(page, [...SHELL, '.bubble', '.counts', '.tub-state', '.tub-sub', '#installBtn'], 'freezer');
         for (const [hash, wait, sels] of [
@@ -219,24 +241,32 @@ if (live) {
         ]) {
           await page.goto(`${URL_}${hash}`);
           await page.locator(wait).first().waitFor();
-          await fits(page, [...SHELL, ...sels], `${hash} at 130%`);
+          await fits(page, [...SHELL, ...sels], `${hash} at ${size}%`);
+          await whole(page, ['.macros .m span', '.stepper button'], `${hash} at ${size}%`);
         }
+        await hub(page, `${URL_}?season=christmas`);
+        await hatClear(page, `freezer at ${size}%, Santa hat`);
       });
     }
   }
 
   // ---------- a turn to landscape (the installed app is portrait only; in the browser it still must not break) ----------
-  await test('landscape: no sideways scroll, the freezer and the builder work', PHONES[0], { seed: { tubs: tubsSeed() } }, async (page) => {
-    await hub(page);
-    await page.setViewportSize({ width: 844, height: 390 });
-    await page.waitForTimeout(200);
-    await fits(page, [...SHELL, '.tub'], 'freezer, landscape');
-    await tap(page, '.tub.st-empty');
-    await page.locator('.fridge').waitFor();
-    await fits(page, [...SHELL, '.macros', '[data-act=build-freeze]'], 'builder, landscape');
-    await page.setViewportSize({ width: 390, height: 844 });
-    await fits(page, [...SHELL, '.macros'], 'builder, back to portrait');
-  });
+  for (const size of [100, 160]) {
+    await test(`landscape, text at ${size}%: no sideways scroll, nothing cut, the freezer and the builder work`, PHONES[0], { seed: { tubs: tubsSeed() } }, async (page) => {
+      await page.addInitScript((size) => document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = `${size}%`; }), size);
+      await hub(page, `${URL_}?season=christmas`);
+      await page.setViewportSize({ width: 844, height: 390 });
+      await page.waitForTimeout(200);
+      await fits(page, [...SHELL, '.tub'], 'freezer, landscape');
+      await hatClear(page, 'freezer, landscape');
+      await tap(page, '.tub.st-empty');
+      await page.locator('.fridge').waitFor();
+      await whole(page, ['.macros .m span', '.stepper button'], 'builder, landscape');
+      await fits(page, [...SHELL, '.macros', '[data-act=build-freeze]'], 'builder, landscape');
+      await page.setViewportSize({ width: 390, height: 844 });
+      await fits(page, [...SHELL, '.macros'], 'builder, back to portrait');
+    });
+  }
 
   // ---------- updates and offline, with a real service worker ----------
   for (const phone of [PHONES[0], PHONES[2]]) {

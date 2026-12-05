@@ -2,7 +2,7 @@
 // No build step. Feature screens live in their own files and register themselves on window.HL:
 // HL.routes[name] = { render(arg), tab }, HL.acts[name] = (el, event) => …, HL.tabs.push({ … }).
 window.HL = (() => {
-  const VERSION = '0.9.0'; // keep in sync with CHANGELOG.md and CACHE in sw.js
+  const VERSION = '0.9.1'; // keep in sync with CHANGELOG.md and CACHE in sw.js
   const ID = 'heladero-loco', NAME = 'Heladero Loco'; // app.json id and name (kit/tools/app-json.mjs checks them)
   const STORE = 'heladero'; // the localStorage prefix, older than app.json: never rename it, players' data lives under it
   const LANGS = ['es', 'ca', 'en'];
@@ -318,9 +318,10 @@ window.HL = (() => {
   // ---------- shell: the footer with the install button (kit/footer.js, kit/install.js) ----------
   // The disclaimer, the install button (or, where the browser cannot prompt, the steps for this phone), then
   // "Heladero Loco vX · What's new · RV Labs", with a dot while there is news the player has not seen.
+  // It redraws itself when the language changes; footer.render() when the news load and when they were seen.
   let news = null; // Kit.news, once data/news.json is in
-  const renderFoot = () => Kit.footer.mount(foot, {
-    before: `<p>${esc(t('disclaimer'))}</p>`, installClass: 'btn small',
+  const footer = Kit.footer.mount(foot, {
+    before: () => `<p>${esc(t('disclaimer'))}</p>`, installClass: 'btn small',
     news: { href: '#/news', unseen: () => !!news?.unseen() },
   });
   function renderMute() {
@@ -335,18 +336,17 @@ window.HL = (() => {
   routes.news = {
     tab: 'home',
     render() {
-      news.page(view, { back: '#/', changelog: '#/changelog', title: `📰 ${t('news')}` });
-      view.querySelector('.title').insertAdjacentHTML('afterend', `<p class="muted hint">${esc(t('newsHint'))}</p>`);
+      news.page(view, { back: '#/', changelog: '#/changelog', title: `📰 ${t('news')}`, subtitle: T.newsHint });
       const link = view.querySelector('.kit-clog-link a');
       link.className = 'btn small ghost';
       link.textContent = `🧾 ${Kit.t('changelog')}`;
-      renderFoot(); // seen: the dot goes
+      footer.render(); // seen: the dot goes
     },
   };
   routes.changelog = { tab: 'home', render() { Kit.news.changelog(view, { url: 'CHANGELOG.md', back: '#/news' }); } };
 
   L.switcher(document.querySelector('.langs'));
-  L.onChange(() => { renderFoot(); renderMute(); route(); });
+  L.onChange(() => { renderMute(); route(); }); // the footer follows <html lang> by itself
   window.addEventListener('hashchange', route);
 
   // ---------- updates (kit/update.js) ----------
@@ -370,9 +370,10 @@ window.HL = (() => {
         Object.assign(data, { lines, ingredients, recipes, guides, news: newsList });
         const returning = store.get('lang') != null; // L.set saves it, so only a player who opened the app before has it
         // Nothing is news to a new player. A player from before 0.8.0 (no newsSeen yet) gets the newest entry as news.
-        news = Kit.news.create({ items: data.news, store, returning });
+        news = Kit.news.create({ items: data.news, store, returning, itemClass: 'card' }); // each entry keeps the app's card look
+        footer.render(); // the dot, now that the news are in
         loaded = true;
-        L.set(L.lang); // <html lang>, the switch, the footer and the first screen
+        L.set(L.lang); // <html lang>, the switch and the first screen
         // True once after the running version changed. A first visit is not an update; a player from before 0.8.0
         // (who has a saved language but no lastVersion yet) is.
         if (Kit.update.justUpdated({ version: VERSION, store, returning })) setTimeout(() => say('updated', { v: VERSION }, { quiet: true, pose: 'cheer' }), $('intro') ? 2400 : 600);

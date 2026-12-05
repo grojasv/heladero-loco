@@ -9,7 +9,7 @@ Phone-first app to build protein ice cream tubs for the Ninja CREAMi NC302EU: in
 - Costumes: after changing the mascot or `costume`, run `node kit/tools/costumes.mjs --out /tmp/costumes.png` and look at every season and pose, light and dark.
 
 ## Files
-- `index.html`, `style.css`: the shell and the retro ice cream lab look (tokens on `:root`, light and dark). `style.css` loads after `kit/kit.css` and restyles the kit where needed.
+- `index.html`, `style.css`: the shell and the retro ice cream lab look (tokens on `:root`, light and dark). `style.css` loads after `kit/kit.css` and restyles the kit where needed. The hero mascot keeps room for a seasonal hat with `padding-top: var(--kit-hat-room-px, 0px)` (kit 1.2).
 - `app.js`: the core as `window.HL` (storage, languages, data, pantry, macros, tubs, router, mascot lines) and the tubs screen. **`VERSION` here must match `CHANGELOG.md` and `CACHE` in `sw.js`.**
 - Feature screens register themselves on `HL` (`HL.routes`, `HL.acts`, `HL.tabs`): `builder.js` (fill a tub), `spin.js` (freezing, machine, extras), `history.js` (rating, ranked history), `more.js` (recipes, shopping, pantry, guides, settings).
 - `fx.js`: effects only (intro, flying ingredients, rolling numbers, reward card, mascot eyes and dance). Never changes data; everything is skipped with `prefers-reduced-motion`. `?intro` in the URL forces the intro (reduced motion still wins); `?season=christmas` or `?season=none` forces a costume.
@@ -26,7 +26,7 @@ Phone-first app to build protein ice cream tubs for the Ninja CREAMi NC302EU: in
 - **Macros are computed from `per100` label data, never typed as totals.** Every ingredient names its `source`; a value not read from the product's own label has `confirmed: false` and shows a "?".
 - Ingredients and recipes have stable numbers (`I<n>`, `R<n>`): never reused or renumbered.
 - No nutrition or medical claims.
-- `npm test` must pass before every commit: `scripts/validate.mjs` (data, version, cache name, shell files, tags), `kit/tools/check.mjs` (the kit copy is untouched), `kit/tools/app-json.mjs` (app.json and every place that repeats it), `scripts/test-browser.mjs` (real Chrome through playwright-core; `npm install` once) and `scripts/test-phone.mjs` (emulated iPhone and Android, touch only). Every new screen gets a browser test. `.github/workflows/test.yml` (the skeleton's, unchanged) runs the same on every push.
+- `npm test` must pass before every commit: `scripts/validate.mjs` (data, version, cache name, shell files, tags), `scripts/test.mjs` (pure checks, no browser: backup round trip with the `app.json` keys and old files, costumes per season and pose, What's new first visit), `kit/tools/check.mjs` (the kit copy is untouched), `kit/tools/app-json.mjs` (app.json and every place that repeats it), `scripts/test-browser.mjs` (real Chrome through playwright-core; `npm install` once) and `scripts/test-phone.mjs` (emulated iPhone and Android, touch only; text at 130 % and 160 %, landscape, the Santa hat clear of the header). Every new screen gets a browser test. `.github/workflows/test.yml` (the skeleton's, unchanged) runs the same on every push.
 
 ## Shell
 - PWA: `manifest.webmanifest` + `sw.js` (network-first). New files go in `SHELL`.

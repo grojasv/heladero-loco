@@ -1,5 +1,16 @@
 [
   {
+    "id": 6,
+    "version": "0.9.1",
+    "date": "2026-12-05",
+    "emoji": "🔍",
+    "text": {
+      "es": "Con la letra grande todo se lee entero: los macros de la tarrina y los botones − y +. Y mi gorro de Papá Noel ya no se esconde bajo la cabecera.",
+      "ca": "Amb la lletra gran tot es llegeix sencer: els macros de la terrina i els botons − i +. I el meu barret de Pare Noel ja no s’amaga sota la capçalera.",
+      "en": "With large text everything reads in full: the tub's macros and the − and + buttons. And my Santa hat no longer hides under the header."
+    }
+  },
+  {
     "id": 5,
     "version": "0.9.0",
     "date": "2026-12-05",

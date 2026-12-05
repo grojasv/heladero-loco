@@ -2,6 +2,19 @@
 
 All notable changes to Heladero Loco. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.9.1] — 2026-12-05
+### Fixed
+- **Santa hat:** in December the hat on El Heladero Loco no longer pokes up under the header on the tubs screen: he keeps the room the hat needs (measured by the kit), at any text size and in landscape.
+- **Larger system text (130 % and 160 %) and landscape:** the macro labels (Proteína, Hidratos…) beside the tub in the builder were cut to "PROTE…"; in a narrow box they now go in lower case, sized to the box, and are always whole. The − and + of every stepper (tubs alike, shopping, Settings) were pushed down and clipped; they now sit centred in their buttons.
+- A tap that skips the intro no longer lands on the freezer underneath, however long the finger stays down (kit 1.2).
+
+### Changed
+- **RV Labs kit 1.0.0 → 1.2.0** (synced from the skeleton, `kit/` untouched). With it the app drops its own workarounds: the intro uses the kit's `kit-intro` class and hide rule (no `data-class="intro-on"`, no rule of its own in `style.css`), the footer is mounted once and redraws itself on a language change (`before` is a function), the What's new subtitle is the kit's `subtitle` option instead of a line inserted by hand, and the entries keep the app's card look on purpose (`itemClass: 'card'`). The hero mascot reserves the hat's room with `--kit-hat-room-px`.
+- `scripts/test.mjs` (in `npm test`): the pure checks, no browser: the backup round trip with the keys in `app.json`, files from 0.5.0 to 0.8.0, another app's file refused, the costume for every season and pose, and the first-visit rule of What's new.
+- `scripts/test-phone.mjs` also runs at 160 % text and in landscape at 160 %, checks that macro labels and stepper buttons are whole, and that the Santa hat stays clear of the header.
+- Removed three stray screenshots (`zoom-*.png`) from the site's root.
+- Service worker cache `heladero-loco-0.9.1`.
+
 ## [0.9.0] — 2026-12-05
 ### Added
 - **Seasonal costumes:** El Heladero Loco dresses up on his own: a Santa hat from 1 December to 6 January, a witch hat at Halloween, a party hat on New Year's Day and on the app's birthday (12 November), a rose for Sant Jordi and sunglasses in July and August. The hats sit on his head with the wild hair sticking out, and move with him.

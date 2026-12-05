@@ -13,7 +13,7 @@
 
   // ---------- intro: once per app open, hub only, about 2 s ----------
   // The lab doors open, the mascot pops up, the name drips in. ?intro in the URL forces it.
-  // kit/intro.js in <head> already decided (it adds .intro-on to <html>, which hides the app under this layer),
+  // kit/intro.js in <head> already decided (it adds .kit-intro to <html>, and kit.css hides the app under this layer),
   // so the freezer never flashes first. Kit.intro.play builds the layer, a tap skips it, and it removes itself.
   function intro() {
     try { localStorage.removeItem('heladero.introDay'); } catch { /* old once-a-day key */ }
