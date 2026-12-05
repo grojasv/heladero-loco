@@ -1,5 +1,16 @@
 [
   {
+    "id": 8,
+    "version": "0.10.0",
+    "date": "2026-12-05",
+    "emoji": "🗣️",
+    "text": {
+      "es": "¡Ahora hablo en voz alta, con mi propia voz de científico loco! Te saludo, comento tus mezclas y hasta la lista de la compra. Si prefieres silencio, toca 🔊 arriba.",
+      "ca": "Ara parlo en veu alta! En castellà amb la meva pròpia veu de científic boig, i en català amb la del teu telèfon. Comento les teves barreges i fins i tot la llista de la compra. Si prefereixes silenci, toca 🔊 a dalt.",
+      "en": "I talk out loud now! In Spanish with my own mad scientist voice, in English with your phone's. I greet you, comment on your mixes and even the shopping list. For silence, tap 🔊 at the top."
+    }
+  },
+  {
     "id": 7,
     "version": "0.9.2",
     "date": "2026-12-05",

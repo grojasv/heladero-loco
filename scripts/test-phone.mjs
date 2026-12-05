@@ -1,10 +1,12 @@
 // The app on emulated phones (Google Chrome through playwright-core): node scripts/test-phone.mjs (part of npm test)
 //   node scripts/test-phone.mjs [--live https://grojasv.github.io/heladero-loco/]   the smoke check against the live site
 // As close to a phone as a desktop Chrome gets: an iPhone (Safari iOS user agent, 390×844 and 375×667, touch, DPR 3) and an
-// Android (Chrome Android user agent, 412×915, touch), with the notch and home bar as safe-area insets. Covers:
+// Android (Chrome Android user agent, 412×915, and the smallest supported screen, 360×640, touch), with the notch and home bar
+// as safe-area insets. Covers:
 // touch-only use of every main screen (taps only: no hover, no keyboard), the install help each platform gets, safe-area
 // padding with viewport-fit=cover, standalone display mode (the installed app), the update flow and offline with a real
-// service worker, a landscape turn, and no text cut off with the system font size raised (a larger root font).
+// service worker, a landscape turn (844×390 and the floor's 640×360), and no text cut off with the phone's text size raised
+// (the browser's default font size): 130 % on every phone, 160 % from 390 wide (CONVENTIONS.md § 10 in the skeleton).
 // What only a real phone can confirm is in docs/PHONE-CHECK.md. Any page error or console error fails the test.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -29,10 +31,12 @@ const PHONES = [
   { name: 'iPhone 390×844', ios: true, ua: IOS_UA, width: 390, height: 844, dpr: 3, insets: { top: 47, bottom: 34, left: 0, right: 0 } },
   { name: 'iPhone SE 375×667', ios: true, ua: IOS_UA, width: 375, height: 667, dpr: 3, insets: { top: 20, bottom: 0, left: 0, right: 0 } },
   { name: 'Android 412×915', ios: false, ua: ANDROID_UA, width: 412, height: 915, dpr: 2.625, insets: { top: 24, bottom: 24, left: 0, right: 0 } },
+  { name: 'Android 360×640', ios: false, ua: ANDROID_UA, width: 360, height: 640, dpr: 3, insets: { top: 24, bottom: 0, left: 0, right: 0 } }, // the smallest supported screen
 ];
+const FLOOR = PHONES[3];
 
 let passed = 0, failed = 0;
-async function test(name, phone, { sw = false, dark = false, standalone = false, seed, intro = false } = {}, fn) {
+async function test(name, phone, { sw = false, dark = false, standalone = false, seed, intro = false, text = 100 } = {}, fn) {
   const ctx = await browser.newContext({
     viewport: { width: phone.width, height: phone.height }, deviceScaleFactor: phone.dpr, isMobile: true, hasTouch: true, userAgent: phone.ua,
     locale: 'es-ES', colorScheme: dark ? 'dark' : 'light', serviceWorkers: sw ? 'allow' : 'block',
@@ -55,12 +59,13 @@ async function test(name, phone, { sw = false, dark = false, standalone = false,
     for (const [k, v] of Object.entries(data || {})) localStorage.setItem(`${s}.${k}`, JSON.stringify(v));
   }, [STORE, typeof seed === 'function' ? seed() : seed, standalone, phone.ios, intro]);
   const cdp = await ctx.newCDPSession(page);
+  if (text !== 100) await cdp.send('Page.setFontSizes', { fontSizes: { standard: Math.round(16 * text / 100), fixed: Math.round(13 * text / 100) } }); // the phone's text size
   const insets = await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: phone.insets }).then(() => true, () => false); // an older Chrome cannot
   try {
     await fn(page, ctx, cdp, insets);
     assert.deepEqual(errors, [], 'page errors');
     passed++;
-  } catch (e) { failed++; console.error(`✗ ${name} (${phone.name}${dark ? ' dark' : ''})\n  ${e.message.split('\n').slice(0, 10).join('\n  ')}`); }
+  } catch (e) { failed++; console.error(`✗ ${name} (${phone.name}${dark ? ' dark' : ''}${text !== 100 ? ` text ${text} %` : ''})\n  ${e.message.split('\n').slice(0, 10).join('\n  ')}`); }
   await ctx.close();
 }
 
@@ -128,7 +133,7 @@ if (live) {
     await test('live smoke', phone, { sw: true }, async (page) => {
       await hub(page);
       await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 15000 });
-      const info = await page.evaluate(async () => ({ caches: await caches.keys(), kit: window.Kit?.VERSION, season: Kit.season.current, footer: document.querySelector('.foot .ver').innerText, sw: navigator.serviceWorker.controller.scriptURL }));
+      const info = await page.evaluate(async () => ({ caches: (await caches.keys()).filter((n) => !n.endsWith('-speech')), kit: window.Kit?.VERSION, season: Kit.season.current, footer: document.querySelector('.foot .ver').innerText, sw: navigator.serviceWorker.controller.scriptURL }));
       assert.deepEqual(info.caches, [`${ID}-${VERSION}`], 'the new cache, alone');
       assert.equal(info.kit, KIT, 'the kit runs');
       assert.ok(info.footer.includes(`v${VERSION}`), `the footer says v${VERSION}`);
@@ -226,8 +231,8 @@ if (live) {
 
     // ---------- larger system text ----------
     for (const [dark, size] of [[false, 130], [true, 130], [false, 160]]) {
-      await test(`text raised to ${size}%: nothing cut, no sideways scroll`, phone, { dark, seed: { tubs: tubsSeed() } }, async (page) => {
-        await page.addInitScript((size) => document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = `${size}%`; }), size);
+      if (size > 130 && phone.width < 390) continue; // 160 % is promised from 390 wide; the floor holds 130 %
+      await test(`text raised to ${size}%: nothing cut, no sideways scroll`, phone, { dark, text: size, seed: { tubs: tubsSeed() } }, async (page) => {
         await hub(page);
         await fits(page, [...SHELL, '.bubble', '.counts', '.tub-state', '.tub-sub', '#installBtn'], 'freezer');
         for (const [hash, wait, sels] of [
@@ -251,11 +256,10 @@ if (live) {
   }
 
   // ---------- a turn to landscape (the installed app is portrait only; in the browser it still must not break) ----------
-  for (const size of [100, 160]) {
-    await test(`landscape, text at ${size}%: no sideways scroll, nothing cut, the freezer and the builder work`, PHONES[0], { seed: { tubs: tubsSeed() } }, async (page) => {
-      await page.addInitScript((size) => document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = `${size}%`; }), size);
+  for (const [phone, size] of [[PHONES[0], 100], [PHONES[0], 160], [FLOOR, 100], [FLOOR, 130]]) {
+    await test(`landscape, text at ${size}%: no sideways scroll, nothing cut, the freezer and the builder work`, phone, { text: size, seed: { tubs: tubsSeed() } }, async (page) => {
       await hub(page, `${URL_}?season=christmas`);
-      await page.setViewportSize({ width: 844, height: 390 });
+      await page.setViewportSize({ width: phone.height, height: phone.width }); // 844×390, and the floor's 640×360
       await page.waitForTimeout(200);
       await fits(page, [...SHELL, '.tub'], 'freezer, landscape');
       await hatClear(page, 'freezer, landscape');
@@ -263,7 +267,7 @@ if (live) {
       await page.locator('.fridge').waitFor();
       await whole(page, ['.macros .m span', '.stepper button'], 'builder, landscape');
       await fits(page, [...SHELL, '.macros', '[data-act=build-freeze]'], 'builder, landscape');
-      await page.setViewportSize({ width: 390, height: 844 });
+      await page.setViewportSize({ width: phone.width, height: phone.height });
       await fits(page, [...SHELL, '.macros'], 'builder, back to portrait');
     });
   }
@@ -275,7 +279,7 @@ if (live) {
       await hub(page);
       await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 8000 });
       await page.evaluate(() => { window.__same = 1; });
-      assert.deepEqual(await page.evaluate(() => caches.keys()), [`${ID}-${VERSION}`]);
+      assert.deepEqual(await page.evaluate(() => caches.keys().then((k) => k.filter((n) => !n.endsWith('-speech')))), [`${ID}-${VERSION}`]);
       await tap(page, '.tub.st-empty');
       await page.locator('.fridge').waitFor();
       await tap(page, '[data-act=ing-add]');
@@ -293,7 +297,7 @@ if (live) {
       await loaded;
       await page.locator('#tubs').waitFor();
       assert.equal((await stored(page, 'tubs'))[0].state, 'frozen', 'the tub is saved');
-      assert.deepEqual(await page.evaluate(() => caches.keys()), [`${ID}-${VERSION}-r1`], 'the new version runs');
+      assert.deepEqual(await page.evaluate(() => caches.keys().then((k) => k.filter((n) => !n.endsWith('-speech')))), [`${ID}-${VERSION}-r1`], 'the new version runs');
       release = 0;
       await ctx.setOffline(true);
       await page.reload();

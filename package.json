@@ -3,12 +3,14 @@
   "private": true,
   "description": "Dev tooling only: the app itself has no build step and no dependencies.",
   "scripts": {
-    "test": "node scripts/validate.mjs && node scripts/test.mjs && node kit/tools/check.mjs && node kit/tools/app-json.mjs && node scripts/test-browser.mjs && node scripts/test-phone.mjs",
+    "test": "node scripts/validate.mjs && node scripts/test.mjs && node kit/tools/check.mjs && node kit/tools/app-json.mjs && node kit/tools/speech.mjs --check && node scripts/test-speech.mjs && node scripts/test-browser.mjs && node scripts/test-phone.mjs",
     "phone:live": "node scripts/test-phone.mjs --live https://grojasv.github.io/heladero-loco/",
     "start": "node scripts/serve.mjs 8767",
-    "icons": "node scripts/make-icons.mjs"
+    "icons": "node scripts/make-icons.mjs",
+    "speech": "node kit/tools/speech.mjs"
   },
   "devDependencies": {
-    "playwright-core": "1.58.2"
+    "playwright-core": "1.58.2",
+    "sherpa-onnx-node": "1.13.8"
   }
 }

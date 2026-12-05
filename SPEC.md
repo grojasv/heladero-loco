@@ -35,7 +35,7 @@ Not nutrition or medical advice. Macros are computed from label data, never type
 | Extra screens | Saved recipes, batch shopping total, guides and fixes. |
 | Style | **Retro ice cream lab:** pastel mint, strawberry pink and vanilla cream with a dark ink outline, rounded cartoon type, light and dark. |
 | Animation | 0.7.0 adds an intro (lab doors, mascot, dripping name; since 0.7.1 once per app open, on the tubs screen only, about 2 s), the freezer home screen, tubs that show their contents, flying ingredients, the machine panel, a scoop tower, a record card and badges (earned from the diary alone; `heladero.badges` only remembers which were announced). All in `fx.js` and CSS, no image files. Soft and playful: ingredients drop into the tub, frost grows while freezing, a sparkle when ready, the tub spins, the mascot reacts. Honour `prefers-reduced-motion`. |
-| Sound | Soft synthesised effects (Web Audio, no files): a plop per ingredient, a frost chime on ready, a whirr on spin, a jingle on rating. **The mascot speaks his lines** (Web Speech, as El Titán). On by default; one mute button silences both. Lines under about 12 words, no emoji. |
+| Sound | Soft synthesised effects (Web Audio, no files): a plop per ingredient, a frost chime on ready, a whirr on spin, a jingle on rating. **The mascot speaks his lines**: recorded in Spanish since 0.10.0 (Piper, `kit/speech.js`), the phone's voice for Catalan, English and anything not recorded; never before the first tap. On by default; one mute button silences both. Lines under about 12 words, no emoji. |
 | Publishing | Guille approved on 2026-11-12: create the public repo, push each release and turn on Pages from slice 1, with the GitHub noreply commit email. |
 | Build | All 5 slices in a row, each checked in the browser at phone sizes; stop only at a real blocker. |
 | Notifications | None. A reliable alert at 24 h needs a server. The tub shows a countdown and a "ready" state. |
@@ -139,7 +139,7 @@ Plain HTML/CSS/JS, no build step, relative paths only. The shared parts come fro
 - **Version:** one `VERSION` in `app.js`, shown in the footer, matching `CHANGELOG.md` (Keep a Changelog, SemVer).
 - **Mascot:** `mascot.js` (UMD) + `scripts/make-icons.mjs` for the icons.
 - **Checks:** `npm test`: `scripts/validate.mjs` for the data (unique numbers, all 3 languages, macros present), the kit and `app.json` checks, the browser tests and the emulated phones (`scripts/test-phone.mjs`).
-- **Sizes:** 320×568 and 390×844, light and dark.
+- **Sizes:** the smallest supported screen is 360×640 (640×360 in landscape); tested at 360×640, 390×844, 412×915, 640×360 and 844×390, light and dark, text at 130 % on 360×640 and 160 % on 390×844.
 
 ## Code layout
 `app.js` is the core (`window.HL`: storage, languages, pantry, macros, tubs, router, mascot lines) and the tubs screen.

@@ -39,6 +39,7 @@
     await HL.copyText(el.dataset.text);
     play('pop');
     el.textContent = `✓ ${t('copied')}`;
+    HL.say(el.dataset.say || 'copied');
   };
   acts['tub-empty'] = (el) => {
     const slot = +el.dataset.slot;
@@ -75,7 +76,7 @@
           <button type="button" class="btn small vanilla" data-act="spin-anyway" data-slot="${slot}">🌀 ${esc(t('spinAnyway'))}</button>
           <button type="button" class="btn small ghost" data-act="tub-empty" data-slot="${slot}">🗑 ${esc(t('emptyTub'))}</button>
         </div>`;
-      HL.say('notReady', {}, { quiet: true, pose: 'freeze' });
+      HL.say('notReady', {}, { pose: 'freeze' });
     },
   };
   let forced = -1;
@@ -126,7 +127,7 @@
       HL.busy(true, 'screen'); // at the machine: no update reload until the player leaves this screen
       HL.picker.open(draft.extras, drawSpin);
       drawSpin();
-      if (fresh) HL.say('spinIntro', {}, { quiet: true });
+      if (fresh) HL.say('spinIntro');
     },
   };
   acts['spin-done'] = (el) => {

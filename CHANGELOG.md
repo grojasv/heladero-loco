@@ -2,6 +2,23 @@
 
 All notable changes to Heladero Loco. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.10.0] — 2026-12-05
+### Added
+- **His own recorded voice:** El Heladero Loco now says his lines aloud with a recorded Spanish voice (Piper `es_ES-sharvard-medium`, speaker 0, at 1.15×: the same model as El Titán, much quicker, for a lively, slightly mad ice cream maker). 91 clips, one per sentence, about 1 MB in `speech/es/`, listed in `speech/manifest.json`; they download in the background and play offline. Catalan and English, and anything not recorded, are read by the phone's best voice (a little high and quick, as before). Through `kit/speech.js` (`Sound.speak`).
+- **He talks in more places:** when you go back to the freezer by its tab or the name at the top (the greeting in his bubble), when the builder opens, when the mix reaches the fill line or becomes a protein bomb (40 g or more), when you clear it, on a tub that is not ready, at the machine and the rating, when the shopping list opens and when you copy it, when macros are copied, an ingredient is saved or a backup is exported. New lines in ES, CA and EN (`full`, `strong`, `cleared`, `shop`, `listCopied`).
+- **Voice picker** in Settings (`Kit.speech.section`): which of the phone's voices reads what is not recorded, with a Try button.
+- Nothing is said before your first tap; the mute (🔊 at the top, and in Settings) silences clips and the phone's voice, is remembered, and the app works the same muted. Reduced motion does not silence him.
+- `npm run speech` records what is missing (`kit/tools/speech.mjs`, dev dependency `sherpa-onnx-node` 1.13.8); `npm test` checks every Spanish sentence has its clip (`--check`) and runs `scripts/test-speech.mjs` (a recorded line plays its clips, a line without one is read by the phone, nothing before the first tap, the builder and shopping lines, mute). `.github/workflows/speech.yml` records again on GitHub when the lines change.
+- The service worker leaves the voice cache (`heladero-loco-speech`) and the clip requests alone; `kit/speech.js` and `speech/manifest.json` are in the shell. `scripts/serve.mjs` serves `.m4a`.
+
+### Changed
+- **RV Labs kit 1.2.0 → 1.2.1.** The unseen-news dot is now only `.kit-dot`: the app's own `.dot` rule became `.foot .kit-dot` (same look) and the tests look for `.kit-dot`.
+- **The smallest supported screen is 360×640** (640×360 in landscape); 320-wide checks are gone. `scripts/test-browser.mjs` checks every screen at 360×640, 390×844, 412×915, 640×360 and 844×390, light and dark, and with text at 130 % on 360×640 and 160 % on 390×844, set as the phone's text size (the browser's default font size). `scripts/test-phone.mjs` adds an Android at 360×640 (and its 640×360 landscape) and raises the text the same way.
+- The body text is `1rem` (was `16px`), so the phone's text size reaches it; the room kept for the bottom nav is in `rem` too, so at 160 % the footer is no longer under it.
+- At 160 % text the machine's steps ("Programa LIGHT ICE CREAM") ran off the right edge; they now wrap in their column.
+- `app.json` `accept`: `storage-prefix` (the storage names stay `heladero.*`, the owner's decision).
+- Service worker cache `heladero-loco-0.10.0`.
+
 ## [0.9.2] — 2026-12-05
 ### Fixed
 - **The ice cream cone in his hand:** on the tubs screen (and in the intro) the cone El Heladero Loco holds swung away from his hand to the top-left corner and back, over his face, every 2.6 seconds, and was half cut off at the corner. The sway animation (a CSS transform) replaced the SVG `translate` that put the cone in his hand; the translate now sits on an outer group (`mascot.js`), so the cone sways in his hand. A browser test checks it in every pose.

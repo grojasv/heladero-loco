@@ -41,8 +41,8 @@
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; min-height: 100dvh; background: var(--paper); background-color: var(--bg); background-attachment: fixed; color: var(--ink);
-  font: 16px/1.45 var(--body);
-  padding: 0 max(16px, env(safe-area-inset-right)) calc(84px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  font: 1rem/1.45 var(--body); /* rem, so the phone's text size reaches it */
+  padding: 0 max(16px, env(safe-area-inset-right)) calc(5.25rem + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); /* rem: room for the bottom nav, which grows with the text size */
 }
 main, .top, .foot { max-width: 560px; margin-inline: auto; }
 h1, h2, h3 { font-family: var(--display); line-height: 1.1; margin: 0; }
@@ -80,6 +80,7 @@ button { font: inherit; color: inherit; }
 .pill.mint { background: var(--mint); } .pill.pink { background: var(--pink); } .pill.warn { background: var(--warn); color: var(--ink); }
 .prose h2 { font-size: 1.3rem; margin: 6px 0; } .prose h3 { font-size: 1.1rem; margin: 16px 0 4px; } .prose h4 { font: 800 0.95rem var(--body); margin: 10px 0 2px; color: var(--pink-dark); }
 .prose ul { margin: 4px 0; padding-left: 20px; } .prose p { margin: 6px 0; }
+.prose { overflow-wrap: anywhere; } /* a long file or voice name in the changelog wraps instead of pushing the page sideways */
 .prose code { background: var(--fridge); border-radius: 5px; padding: 0 4px; font-size: 0.88em; }
 
 /* ---------- hero ---------- */
@@ -241,8 +242,8 @@ sup { color: var(--pink-dark); font-weight: 800; margin-left: 1px; }
 .freezer p { margin: 0 0 6px; }
 .contents { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 5px; font-size: 0.92rem; font-weight: 700; }
 .contents li { display: flex; gap: 6px; align-items: baseline; } .contents b { margin-left: auto; white-space: nowrap; } .contents em { font-style: normal; color: var(--muted); font-size: 0.85em; }
-.steps { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 0.9rem; font-weight: 600; }
-.steps b { background: var(--vanilla); color: #2b2140; border-radius: 6px; padding: 0 5px; white-space: nowrap; }
+.steps { flex: 1 1 0; min-width: 0; margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 0.9rem; font-weight: 600; }
+.steps b { background: var(--vanilla); color: #2b2140; border-radius: 6px; padding: 0 5px; -webkit-box-decoration-break: clone; box-decoration-break: clone; } /* may wrap: at large text a program name is wider than the column */
 .spin-tub.spinning { animation: whirl 1.5s cubic-bezier(0.5, 0, 0.3, 1); }
 .small { font-size: 0.8rem; } p.small { margin: 8px 0 0; }
 .what { margin-top: 10px; font-size: 0.9rem; } .what summary { font-weight: 800; cursor: pointer; } .what .contents { margin: 8px 0 0; }
@@ -270,7 +271,7 @@ sup { color: var(--pink-dark); font-weight: 800; margin-left: 1px; }
 .news li:nth-child(4n + 2) .news-emoji { background: var(--pink); } .news li:nth-child(4n + 3) .news-emoji { background: var(--vanilla); } .news li:nth-child(4n) .news-emoji { background: var(--sky); }
 .news small { font-weight: 800; color: var(--pink-dark); letter-spacing: 0.02em; }
 .news p { margin: 2px 0 0; }
-.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--pink-dark); border: 1.5px solid var(--edge); margin-left: 5px; vertical-align: 1px; }
+.foot .kit-dot { width: 9px; height: 9px; background: var(--pink-dark); border: 1.5px solid var(--edge); margin-left: 5px; vertical-align: 1px; } /* the unseen-news dot (kit/footer.js), in the app's look */
 .list { display: grid; gap: 12px; }
 .rank-head { display: flex; align-items: center; gap: 8px; }
 .rank-head h3 { flex: 1; font-size: 1.02rem; min-width: 0; }

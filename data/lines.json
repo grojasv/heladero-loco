@@ -108,5 +108,30 @@
     "es": ["¡Nuevo récord del laboratorio! ¡Histórico!", "¡La mejor tarrina hasta hoy! ¡Eureka!"],
     "ca": ["Nou rècord del laboratori! Històric!", "La millor terrina fins avui! Eureka!"],
     "en": ["A new lab record! Historic!", "The best tub so far! Eureka!"]
+    },
+  "full": {
+    "es": ["¡Justo en la línea! Precisión de laboratorio.", "¡Llena hasta la raya! ¡Soy un genio!"],
+    "ca": ["Just a la línia! Precisió de laboratori.", "Plena fins a la ratlla! Soc un geni!"],
+    "en": ["Right on the line! Lab precision.", "Filled to the line! I am a genius!"]
+  },
+  "strong": {
+    "es": ["¡Proteína a tope! Esto es ciencia de verdad.", "¡Ja, ja! ¡Una bomba de proteína!"],
+    "ca": ["Proteïna a tope! Això és ciència de debò.", "Ha, ha! Una bomba de proteïna!"],
+    "en": ["Protein to the max! This is real science.", "Ha, ha! A protein bomb!"]
+  },
+  "cleared": {
+    "es": ["¡Borrón y cuenta nueva! Otra fórmula."],
+    "ca": ["Fem net! Una altra fórmula."],
+    "en": ["Clean slate! Another formula."]
+  },
+  "shop": {
+    "es": ["¡A la compra! El laboratorio necesita provisiones.", "¡Lista de la compra! Que no falte proteína."],
+    "ca": ["A comprar! El laboratori necessita provisions.", "Llista de la compra! Que no falti proteïna."],
+    "en": ["Shopping time! The lab needs supplies.", "Shopping list! Never run out of protein."]
+  },
+  "listCopied": {
+    "es": ["¡Lista copiada! Al súper, maestro."],
+    "ca": ["Llista copiada! Al súper, mestre."],
+    "en": ["List copied! To the shop, master."]
   }
 }

@@ -6,38 +6,95 @@
   "short": "Heladero",
   "pitch": "Build protein ice cream tubs for the Ninja CREAMi, count the macros, rate the mix.",
   "description": "El Heladero Loco: monta tus tarrinas de helado proteico, calcula sus macros y aprende qué mezcla funciona.",
-  "langs": ["es", "ca", "en"],
+  "langs": [
+    "es",
+    "ca",
+    "en"
+  ],
   "lang": "es",
-  "colors": { "light": "#fff7e8", "dark": "#1d1830", "theme": "#8fe0c4", "background": "#fff7e8" },
+  "colors": {
+    "light": "#fff7e8",
+    "dark": "#1d1830",
+    "theme": "#8fe0c4",
+    "background": "#fff7e8"
+  },
   "url": "https://grojasv.github.io/heladero-loco/",
   "repo": "https://github.com/grojasv/heladero-loco",
   "prefix": "heladero",
   "birthday": "11-12",
-  "backup": { "keys": ["tubs", "log", "recipes", "recipeSeq", "pantry", "ingSeq", "settings", "lastFlavour", "lang", "mute", "badges"] },
-  "shelf": { "blurb": "A mad scientist helps you build protein ice cream tubs for the Ninja CREAMi and learn which mix works." },
+  "backup": {
+    "keys": [
+      "tubs",
+      "log",
+      "recipes",
+      "recipeSeq",
+      "pantry",
+      "ingSeq",
+      "settings",
+      "lastFlavour",
+      "lang",
+      "mute",
+      "badges"
+    ]
+  },
+  "shelf": {
+    "blurb": "A mad scientist helps you build protein ice cream tubs for the Ninja CREAMi and learn which mix works."
+  },
   "costume": {
     "into": ".hl-head",
     "ink": "#2b2140",
     "stroke": 3,
     "mode": "on",
-    "head": { "x": 0, "y": -27, "w": 84, "tilt": -6 },
-    "eyes": { "x": 0, "y": -8, "w": 70 },
+    "head": {
+      "x": 0,
+      "y": -27,
+      "w": 84,
+      "tilt": -6
+    },
+    "eyes": {
+      "x": 0,
+      "y": -8,
+      "w": 70
+    },
     "targets": ".mascot svg, .intro-mascot svg, .reward-head svg",
     "seasons": {
       "birthday": {
-        "head": { "y": -36, "w": 68, "tilt": -4 }
+        "head": {
+          "y": -36,
+          "w": 68,
+          "tilt": -4
+        }
       },
       "newyear": {
-        "head": { "y": -36, "w": 68, "tilt": -4 }
+        "head": {
+          "y": -36,
+          "w": 68,
+          "tilt": -4
+        }
       },
       "santjordi": {
-        "head": { "x": -18, "y": -48, "w": 62, "tilt": 0 }
+        "head": {
+          "x": -18,
+          "y": -48,
+          "w": 62,
+          "tilt": 0
+        }
       }
     },
     "preview": {
-      "scripts": ["mascot.js"],
+      "scripts": [
+        "mascot.js"
+      ],
       "svg": "Heladero.svg(pose)",
-      "poses": ["idle", "cheer", "mix", "freeze"]
+      "poses": [
+        "idle",
+        "cheer",
+        "mix",
+        "freeze"
+      ]
     }
+  },
+  "accept": {
+    "storage-prefix": "the owner's decision: data stays under heladero.* on players' phones; renaming needs a migration"
   }
 }

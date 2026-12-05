@@ -115,9 +115,9 @@
         <span class="stepper"><button type="button" data-act="shop-step" data-n="${r.n}" data-dir="-1">−</button><b>× ${counts[r.n] || 0}</b><button type="button" data-act="shop-step" data-n="${r.n}" data-dir="1">+</button></span></li>`).join('')}</ul>
       <h2 class="sec">${esc(n ? t('shopTotal', { n }) : t('shopNone'))}</h2>
       ${n ? `<section class="card"><ul class="contents">${totals.map((x) => `<li><span aria-hidden="true">${esc(x.i.emoji || '🥄')}</span> ${esc(HL.ingName(x.i))} <b>${+x.amount.toFixed(1)} ${x.i.unit}</b></li>`).join('')}</ul>
-        <p class="row end"><button type="button" class="btn small ghost" data-act="copy-macros" data-text="${esc(totals.map(shopLine).join('\n'))}">📋 ${esc(t('copyList'))}</button></p></section>` : ''}`;
+        <p class="row end"><button type="button" class="btn small ghost" data-act="copy-macros" data-say="listCopied" data-text="${esc(totals.map(shopLine).join('\n'))}">📋 ${esc(t('copyList'))}</button></p></section>` : ''}`;
   }
-  routes.shop = { tab: 'more', render: drawShop };
+  routes.shop = { tab: 'more', render() { drawShop(); HL.say('shop'); } };
   acts['shop-step'] = (el) => {
     const n = +el.dataset.n;
     counts[n] = Math.max(0, Math.min(30, (counts[n] || 0) + +el.dataset.dir));
@@ -183,7 +183,7 @@
       }
       store.set('pantry', over);
       play('pop'); HL.go('#/pantry');
-      setTimeout(() => HL.say('saved', {}, { quiet: true }), 80);
+      setTimeout(() => HL.say('saved'), 80);
     });
   }
   routes.pantry = { tab: 'more', render: (arg) => (arg ? renderIngredient(arg) : renderPantry()) };
@@ -241,8 +241,10 @@
     view.innerHTML = `<a class="back" href="#/more">${esc(t('back'))}</a><h1 class="title">⚙️ ${esc(t('settings'))}</h1>
       <ul class="card diary">${row(t('sTubs'), 'tubs', s.tubs)}${row(t('sFreeze'), 'freezeHours', `${s.freezeHours} h`)}
         <li><div><b>${esc(t('sSound'))}</b></div><button type="button" class="btn small ${muted ? 'ghost' : 'mint'}" data-act="set-sound">${muted ? '🔇' : '🔊'} ${esc(t(muted ? 'off' : 'on'))}</button></li></ul>
+      ${Kit.speech ? `<h2 class="sec">🗣️ ${esc(Kit.t('spVoice'))}</h2><section class="card voice" id="voiceBox"></section>` : ''}
       <h2 class="sec">💾 ${esc(t('backup'))}</h2>
       <section class="card backup" id="backupBox"></section>`;
+    if (Kit.speech) Kit.speech.section($('voiceBox')); // the phone's voice for what is not recorded (Catalan, English)
     const box = $('backupBox');
     Kit.backup.section(box);
     box.addEventListener('click', (e) => { if (e.target.closest('.kit-bk-export')) store.del('backupSnooze'); }); // a fresh copy: the home nudge starts over
@@ -263,7 +265,7 @@
     if (!(await Kit.backup.exportFile())) return; // the share sheet was closed: nothing saved
     store.del('backupSnooze');
     play('pop'); HL.route();
-    setTimeout(() => HL.say('exported', {}, { quiet: true }), 80);
+    setTimeout(() => HL.say('exported'), 80);
   };
 
   // ---------- the "more" menu ----------

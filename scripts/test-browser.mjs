@@ -4,8 +4,9 @@
 // session, ?intro forces it, never on a deep link, off with reduced motion), the language switch, the tub cycle
 // (fill, freeze, spin, rate, history), the other tabs and screens, the footer, mute and install help, the update flow with a
 // real service worker (no reload on the first install, none while filling a tub, rating one or typing in a form, one reload
-// after, nothing saved lost, the cache named after the version), offline, and that nothing is cut off at 320×568 and
-// 390×844 in light and dark.
+// after, nothing saved lost, the cache named after the version), offline, and that nothing is cut off at the smallest supported
+// screen and up (360×640, 390×844, 412×915, 640×360, 844×390) in light and dark, with text at 130 % on 360×640 and 160 % on
+// 390×844.
 // Any page error or console error fails the test.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -24,9 +25,11 @@ const browser = await chromium.launch({ channel: 'chrome' });
 const HOUR = 3600e3;
 
 let passed = 0, failed = 0;
-async function test(name, { width = 390, height = 844, dark = false, motion = 'no-preference', sw = false, setup } = {}, fn) {
+// text: the player's text size in per cent (130 = 130 %): the browser's default font size, as a phone's text-size setting sets it.
+async function test(name, { width = 390, height = 844, dark = false, motion = 'no-preference', sw = false, setup, text = 100 } = {}, fn) {
   const ctx = await browser.newContext({ viewport: { width, height }, colorScheme: dark ? 'dark' : 'light', reducedMotion: motion, locale: 'es-ES', hasTouch: true, serviceWorkers: sw ? 'allow' : 'block' });
   const page = await ctx.newPage();
+  if (text !== 100) await (await ctx.newCDPSession(page)).send('Page.setFontSizes', { fontSizes: { standard: Math.round(16 * text / 100), fixed: Math.round(13 * text / 100) } });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/fonts\.(googleapis|gstatic)\.com/.test(m.location()?.url || '')) errors.push(m.text()); });
@@ -47,7 +50,7 @@ async function test(name, { width = 390, height = 844, dark = false, motion = 'n
     await fn(page, ctx);
     assert.deepEqual(errors, [], 'page errors');
     passed++;
-  } catch (e) { failed++; console.error(`✗ ${name} (${width}×${height}${dark ? ' dark' : ''})\n  ${e.message.split('\n').slice(0, 10).join('\n  ')}`); }
+  } catch (e) { failed++; console.error(`✗ ${name} (${width}×${height}${dark ? ' dark' : ''}${text !== 100 ? ` text ${text} %` : ''})\n  ${e.message.split('\n').slice(0, 10).join('\n  ')}`); }
   await ctx.close();
 }
 
@@ -98,53 +101,58 @@ const tubsSeed = () => [
   { state: 'spun', mix: MIX, extras: [], filledAt: Date.now() - 30 * HOUR, spunAt: Date.now() },
 ];
 
-// ---------- every screen at both phone sizes, light and dark ----------
-for (const [width, height] of [[320, 568], [390, 844]]) for (const dark of [false, true]) {
-  await test('screens fit: freezer, builder, tub, machine, rating, history, recipes, more and its pages, What\'s new, changelog', { width, height, dark, setup: () => ({ tubs: tubsSeed() }) }, async (page) => {
-    await hub(page);
-    await fits(page, [...SHELL, '.hero', '.mascot', '.bubble', '.frz', '.counts', '.tub', '.tub-state', '.tub-sub', '#installBtn'], 'freezer');
-    await clearOfNav(page, 'freezer');
-    await page.locator('.tub.st-empty').first().click();
-    await page.locator('.fridge').waitFor();
-    await page.locator('[data-act=ing-add]').first().click();
-    await fits(page, [...SHELL, '.title', '.bench', '.macros', '.meter-text', '.fridge .ing', '[data-act=build-freeze]'], 'builder');
-    await clearOfNav(page, 'builder');
-    await page.goto(`${URL_}#/tub/2`);
-    await page.locator('.freezer').waitFor();
-    await fits(page, [...SHELL, '.title', '.freezer', '.big', '.actions .btn'], 'tub freezing');
-    await page.goto(`${URL_}#/spin/1`);
-    await page.locator('#ninja').waitFor();
-    await fits(page, [...SHELL, '.title', '.machine', '.ninja-head .led', '.steps li', '[data-act=spin-done]'], 'machine');
-    await page.goto(`${URL_}#/rate/3`);
-    await page.locator('.rate').waitFor();
-    await fits(page, [...SHELL, '.title', '.mixname', '.cones', '.cone', '#rateNote', '[data-act=rate-save]'], 'rating');
-    for (const [hash, wait, sels] of [
-      ['#/history', '.title', ['.title']],
-      ['#/recipes', '.title', ['.title', '.card']],
-      ['#/shop', '.title', ['.title']],
-      ['#/more', '.menu-item', ['.title', '.menu-item']],
-      ['#/pantry', '.title', ['.title']],
-      ['#/pantry/new', '#ingForm', ['.title', '#ingForm', '.field']],
-      ['#/guides', '.title', ['.title']],
-      ['#/settings', '.title', ['.title', '[data-act=set-sound]']],
-    ]) {
-      await page.goto(`${URL_}${hash}`);
-      await page.locator(wait).first().waitFor();
-      await fits(page, [...SHELL, ...sels], hash);
-      await clearOfNav(page, hash);
-    }
-    for (const l of ['es', 'ca', 'en']) {
-      await page.locator(`.langs [data-lang=${l}]`).click();
-      await page.goto(`${URL_}#/news`);
-      await page.locator('.news li').first().waitFor();
-      await fits(page, [...SHELL, '.title', '.news li', '.news-emoji', '.news p', 'a[href="#/changelog"]'], `What's new (${l})`);
-      await clearOfNav(page, `What's new (${l})`);
-    }
-    await page.goto(`${URL_}#/changelog`);
-    await page.locator('#clog h3').first().waitFor();
-    await fits(page, [...SHELL, '#clog', '#clog li'], 'changelog');
-  });
+// ---------- every screen at every size, light and dark ----------
+// The smallest supported screen is 360×640 (640×360 in landscape); below it nothing is tested (CONVENTIONS.md § 10 in the skeleton).
+const SIZES = [[360, 640], [390, 844], [412, 915], [640, 360], [844, 390]];
+const SCREENS = 'screens fit: freezer, builder, tub, machine, rating, history, recipes, more and its pages, What\'s new, changelog';
+async function everyScreen(page) {
+  await hub(page);
+  await fits(page, [...SHELL, '.hero', '.mascot', '.bubble', '.frz', '.counts', '.tub', '.tub-state', '.tub-sub', '#installBtn'], 'freezer');
+  await clearOfNav(page, 'freezer');
+  await page.locator('.tub.st-empty').first().click();
+  await page.locator('.fridge').waitFor();
+  await page.locator('[data-act=ing-add]').first().click();
+  await fits(page, [...SHELL, '.title', '.bench', '.macros', '.meter-text', '.fridge .ing', '[data-act=build-freeze]'], 'builder');
+  await clearOfNav(page, 'builder');
+  await page.goto(`${URL_}#/tub/2`);
+  await page.locator('.freezer').waitFor();
+  await fits(page, [...SHELL, '.title', '.freezer', '.big', '.actions .btn'], 'tub freezing');
+  await page.goto(`${URL_}#/spin/1`);
+  await page.locator('#ninja').waitFor();
+  await fits(page, [...SHELL, '.title', '.machine', '.ninja-head .led', '.steps li', '[data-act=spin-done]'], 'machine');
+  await page.goto(`${URL_}#/rate/3`);
+  await page.locator('.rate').waitFor();
+  await fits(page, [...SHELL, '.title', '.mixname', '.cones', '.cone', '#rateNote', '[data-act=rate-save]'], 'rating');
+  for (const [hash, wait, sels] of [
+    ['#/history', '.title', ['.title']],
+    ['#/recipes', '.title', ['.title', '.card']],
+    ['#/shop', '.title', ['.title']],
+    ['#/more', '.menu-item', ['.title', '.menu-item']],
+    ['#/pantry', '.title', ['.title']],
+    ['#/pantry/new', '#ingForm', ['.title', '#ingForm', '.field']],
+    ['#/guides', '.title', ['.title']],
+    ['#/settings', '.title', ['.title', '[data-act=set-sound]']],
+  ]) {
+    await page.goto(`${URL_}${hash}`);
+    await page.locator(wait).first().waitFor();
+    await fits(page, [...SHELL, ...sels], hash);
+    await clearOfNav(page, hash);
+  }
+  for (const l of ['es', 'ca', 'en']) {
+    await page.locator(`.langs [data-lang=${l}]`).click();
+    await page.goto(`${URL_}#/news`);
+    await page.locator('.news li').first().waitFor();
+    await fits(page, [...SHELL, '.title', '.news li', '.news-emoji', '.news p', 'a[href="#/changelog"]'], `What's new (${l})`);
+    await clearOfNav(page, `What's new (${l})`);
+  }
+  await page.goto(`${URL_}#/changelog`);
+  await page.locator('#clog h3').first().waitFor();
+  await fits(page, [...SHELL, '#clog', '#clog li'], 'changelog');
 }
+for (const [width, height] of SIZES) for (const dark of [false, true]) await test(SCREENS, { width, height, dark, setup: () => ({ tubs: tubsSeed() }) }, everyScreen);
+await test(`${SCREENS}, text at 130 % on the floor`, { width: 360, height: 640, text: 130, setup: () => ({ tubs: tubsSeed() }) }, everyScreen);
+await test(`${SCREENS}, text at 160 %`, { width: 390, height: 844, text: 160, setup: () => ({ tubs: tubsSeed() }) }, everyScreen);
+// No screen here is meant to be one screen (the freezer, the builder and the machine all scroll), so there is no one-screen check.
 
 // ---------- the intro ----------
 await test('intro: plays on open with no flash of the freezer, a tap skips it, no replay in the session, ?intro forces it, the freezer works after', {}, async (page) => {
@@ -237,7 +245,7 @@ await test('shell: footer, What\'s new, changelog, mute, install help, the masco
   const lab = page.locator('.foot .ver a.lab');
   assert.equal(await lab.getAttribute('href'), 'https://rvlabs.app/');
   assert.ok((await page.locator('.foot .ver').innerText()).includes(`v${VERSION}`), 'the footer shows the version');
-  assert.equal(await page.locator('.foot .dot').count(), 0, 'a first visit has no news to mark');
+  assert.equal(await page.locator('.foot .kit-dot').count(), 0, 'a first visit has no news to mark');
   await page.locator('.langs [data-lang=en]').click();
   await page.locator('.foot .ver a[href="#/news"]').click();
   await page.locator('.news li').first().waitFor();
@@ -268,18 +276,18 @@ await test('shell: footer, What\'s new, changelog, mute, install help, the masco
 
 await test('What\'s new: a player from before it gets a dot and the mascot names the version; once seen, the dot goes', { setup: { lang: 'es', tubs: [] } }, async (page) => {
   await hub(page);
-  assert.equal(await page.locator('.foot .dot').count(), 1, 'the footer marks the news');
+  assert.equal(await page.locator('.foot .kit-dot').count(), 1, 'the footer marks the news');
   await page.waitForFunction((v) => document.getElementById('bubble')?.textContent.includes(v), VERSION, { timeout: 4000 });
   assert.match(await page.locator('#bubble').innerText(), /novedades/, 'the mascot says which version is running');
   assert.equal(await stored(page, 'lastVersion'), VERSION);
   await page.locator('.foot .ver a[href="#/news"]').click();
   await page.locator('.news li').first().waitFor();
-  assert.equal(await page.locator('.foot .dot').count(), 0, 'seen news lose the dot');
+  assert.equal(await page.locator('.foot .kit-dot').count(), 0, 'seen news lose the dot');
   await page.goto(URL_);
   await page.reload();
   await page.locator('#tubs').waitFor();
   await page.waitForTimeout(800);
-  assert.equal(await page.locator('.foot .dot').count(), 0, 'and stay seen');
+  assert.equal(await page.locator('.foot .kit-dot').count(), 0, 'and stay seen');
   assert.doesNotMatch(await page.locator('#bubble').innerText(), new RegExp(VERSION.replace(/\./g, '\\.')), 'the version is named once');
 });
 
@@ -451,7 +459,7 @@ await test('updates: none on first install, wait while filling a tub, rating one
   await mark(page);
   await page.waitForTimeout(400);
   assert.ok(await same(page), 'the first install does not reload the page');
-  assert.deepEqual(await page.evaluate(() => caches.keys()), [`${ID}-${VERSION}`], 'the cache is named after the version');
+  assert.deepEqual(await page.evaluate(() => caches.keys().then((k) => k.filter((n) => !n.endsWith('-speech')))), [`${ID}-${VERSION}`], 'the cache is named after the version');
 
   // Filling a tub: the update waits, and the reload comes once the tub is in the freezer.
   await page.locator('.tub').first().click();
@@ -466,7 +474,7 @@ await test('updates: none on first install, wait while filling a tub, rating one
   await page.locator('#tubs').waitFor();
   assert.ok(!(await same(page)), 'reloaded once the tub was in the freezer');
   assert.equal((await stored(page, 'tubs'))[0].state, 'frozen', 'the frozen tub is saved');
-  assert.deepEqual(await page.evaluate(() => caches.keys()), [`${ID}-${VERSION}-r1`], 'the new version runs, the old cache is gone');
+  assert.deepEqual(await page.evaluate(() => caches.keys().then((k) => k.filter((n) => !n.endsWith('-speech')))), [`${ID}-${VERSION}-r1`], 'the new version runs, the old cache is gone');
 
   // Rating a tub: a note typed and a score picked wait through an update, even away from the screen, until saved.
   await page.evaluate(([s, mix]) => { const k = `${s}.tubs`, l = JSON.parse(localStorage.getItem(k)); l[1] = { state: 'spun', mix, extras: [], filledAt: Date.now() - 864e5, spunAt: Date.now() }; localStorage.setItem(k, JSON.stringify(l)); }, [STORE, MIX]);

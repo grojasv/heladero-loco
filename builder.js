@@ -116,7 +116,7 @@
     return HL.tubs().map((tub, i) => ({ tub, i })).filter(({ tub }) => tub.state !== 'empty' && tub.mix?.length && !seen.has(HL.sig(tub.mix)) && seen.add(HL.sig(tub.mix)))
       .map(({ tub, i }) => ({ label: `🍦 ${t('sameAs', { n: i + 1 })}`, mix: tub.mix }));
   }];
-  let draft = null, wasOver = false, shown = null; // shown: the macros on screen, to roll the numbers from
+  let draft = null, wasOver = false, wasFull = false, wasStrong = false, shown = null; // shown: the macros on screen, to roll the numbers from
   // HL.startBuild(mix) opens the builder on the first empty tub with that mix loaded. Returns false if none is empty.
   HL.startBuild = (mix) => {
     const slot = HL.tubs().findIndex((x) => x.state === 'empty');
@@ -125,6 +125,8 @@
     HL.go(`#/build/${slot + 1}`);
     return true;
   };
+  const full = () => { const v = HL.mixVolume(draft.mix); return v >= HL.FILL_ML * 0.92 && v <= HL.FILL_ML; }; // at the fill line
+  const strong = () => HL.macros(draft.mix).protein >= 40; // the bench face cheers from here too
   const emptySlots = () => HL.tubs().map((x, i) => (x.state === 'empty' ? i : -1)).filter((i) => i >= 0);
   function warnings() {
     const p = HL.pantry(), out = [], vol = HL.mixVolume(draft.mix);
@@ -165,9 +167,12 @@
     if (shown && why) view.querySelectorAll('.bench .macros .m b').forEach((b, i) => { const k = ['kcal', 'protein', 'carbs', 'fat'][i]; HL.fx?.count(b, shown[k], m[k]); });
     shown = m;
     HL.busy(draft.mix.length > 0, 'build'); // a mix that is not in the freezer yet lives only here: no update reload
-    const over = vol > HL.FILL_ML;
+    // His reactions, once each time the mix crosses a mark: over the fill line, right on it, a protein bomb.
+    const over = vol > HL.FILL_ML, isFull = full(), isStrong = strong();
     if (over && !wasOver) { play('oops'); HL.say('overfill'); }
-    wasOver = over;
+    else if (isFull && !wasFull) HL.say('full', {}, { pose: 'cheer' });
+    else if (isStrong && !wasStrong && !over) HL.say('strong', {}, { pose: 'cheer' });
+    wasOver = over; wasFull = isFull; wasStrong = isStrong;
   }
   routes.build = {
     tab: 'home',
@@ -176,15 +181,15 @@
       if (!tub || tub.state !== 'empty') { HL.go('#/'); return; }
       const fresh = !draft || draft.slot !== slot;
       if (fresh) draft = { slot, mix: [], count: 1 };
-      wasOver = HL.mixVolume(draft.mix) > HL.FILL_ML;
+      wasOver = HL.mixVolume(draft.mix) > HL.FILL_ML; wasFull = full(); wasStrong = strong();
       HL.busy(true, 'screen'); // filling a tub: no update reload until the player leaves this screen
       picker.open(draft.mix, draw);
       shown = null;
       draw();
-      if (fresh) HL.say('build', {}, { quiet: true });
+      if (fresh) HL.say('build');
     },
   };
-  acts['build-clear'] = () => { draft.mix.length = 0; play('pop'); draw('del'); };
+  acts['build-clear'] = () => { draft.mix.length = 0; play('pop'); draw('del'); HL.say('cleared'); };
   acts['build-load'] = (el) => {
     const l = HL.loaders.flatMap((f) => f()).filter((x) => x.mix?.length)[+el.dataset.i]; if (!l) return;
     draft.mix.splice(0, draft.mix.length, ...clone(l.mix).map(({ ing, amount, flavour }) => (flavour ? { ing, amount, flavour } : { ing, amount })));

@@ -194,7 +194,7 @@
       if (fresh) draft = { slot, texture: 0, taste: 0, respin: false, note: '' };
       HL.busy(true, 'screen'); // rating a tub: no update reload until the player leaves this screen
       drawRate();
-      if (fresh) HL.say('rateIntro', {}, { quiet: true });
+      if (fresh) HL.say('rateIntro');
     },
   };
   acts['rate-set'] = (el) => {

@@ -2,7 +2,7 @@
 // No build step. Feature screens live in their own files and register themselves on window.HL:
 // HL.routes[name] = { render(arg), tab }, HL.acts[name] = (el, event) => …, HL.tabs.push({ … }).
 window.HL = (() => {
-  const VERSION = '0.9.2'; // keep in sync with CHANGELOG.md and CACHE in sw.js
+  const VERSION = '0.10.0'; // keep in sync with CHANGELOG.md and CACHE in sw.js
   const ID = 'heladero-loco', NAME = 'Heladero Loco'; // app.json id and name (kit/tools/app-json.mjs checks them)
   const STORE = 'heladero'; // the localStorage prefix, older than app.json: never rename it, players' data lives under it
   const LANGS = ['es', 'ca', 'en'];
@@ -232,13 +232,18 @@ window.HL = (() => {
   const tabs = [{ id: 'home', hash: '#/', icon: '🍦', label: 'tabTubs' }];
   const go = (hash) => { if (location.hash === hash) route(); else location.hash = hash; };
 
+  // Back to the freezer by its tab or the name at the top: he greets the player aloud (the bubble's line).
+  let greet = false;
+  document.addEventListener('click', (e) => { if (e.target.closest('.nav a[href="#/"], .brand')) greet = true; }, true);
   function renderHome() {
     const list = tubs(), infos = list.map(tubInfo);
     const count = (v) => infos.filter((i) => i.view === v).length;
+    const hello = line(count('ready') ? 'readyHello' : 'hello');
+    if (greet) { greet = false; window.Sound?.speak(hello, L.lang); }
     view.innerHTML = `
       <section class="hero">
         <button type="button" class="mascot" id="heroMascot" data-act="mascot" aria-label="El Heladero Loco">${mascot(count('ready') ? 'cheer' : 'idle')}</button>
-        <div class="bubble" id="bubble">${esc(line(count('ready') ? 'readyHello' : 'hello'))}</div>
+        <div class="bubble" id="bubble">${esc(hello)}</div>
       </section>
       <section class="frz">
         <div class="frz-top"><span class="frz-led" aria-hidden="true">❄ −18 °C</span><span class="counts">${esc(t('counts', { f: count('freezing'), r: count('ready'), e: count('empty') }))}</span></div>
