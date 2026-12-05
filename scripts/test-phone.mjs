@@ -55,9 +55,9 @@ async function test(name, phone, { sw = false, dark = false, standalone = false,
     for (const [k, v] of Object.entries(data || {})) localStorage.setItem(`${s}.${k}`, JSON.stringify(v));
   }, [STORE, typeof seed === 'function' ? seed() : seed, standalone, phone.ios, intro]);
   const cdp = await ctx.newCDPSession(page);
-  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: phone.insets }).catch(() => { /* an older Chrome: no inset emulation */ });
+  const insets = await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: phone.insets }).then(() => true, () => false); // an older Chrome cannot
   try {
-    await fn(page, ctx, cdp);
+    await fn(page, ctx, cdp, insets);
     assert.deepEqual(errors, [], 'page errors');
     passed++;
   } catch (e) { failed++; console.error(`✗ ${name} (${phone.name}${dark ? ' dark' : ''})\n  ${e.message.split('\n').slice(0, 10).join('\n  ')}`); }
@@ -162,7 +162,7 @@ if (live) {
     });
 
     // ---------- install help, safe areas, the intro by touch, the party by a long press ----------
-    await test('install help for this phone, safe areas, the intro skipped by a tap, the party by a long press', phone, { intro: true }, async (page, ctx, cdp) => {
+    await test('install help for this phone, safe areas, the intro skipped by a tap, the party by a long press', phone, { intro: true }, async (page, ctx, cdp, insets) => {
       await page.goto(URL_);
       await page.locator('#intro').waitFor();
       await page.touchscreen.tap(20, phone.height - 80);
@@ -172,14 +172,16 @@ if (live) {
       const help = await page.locator('#installHelp').innerText();
       if (phone.ios) assert.match(help, /iPhone: Compartir y luego «Añadir a pantalla de inicio»/, `iPhone steps on an iPhone: ${help}`);
       else assert.match(help, /menú del navegador \(⋮\)/, `the browser menu on Android: ${help}`);
+      if (!insets) console.log(`  ${phone.name}: this Chrome cannot emulate safe-area insets; the padding is checked with zero insets`);
+      const inset = insets ? phone.insets : { top: 0, bottom: 0 };
       const pad = await page.evaluate(() => {
         const px = (el, p) => parseFloat(getComputedStyle(el)[p]);
         const nav = document.getElementById('nav');
         return { top: px(document.querySelector('.top'), 'paddingTop'), nav: px(nav, 'paddingBottom'), navBottom: nav.getBoundingClientRect().bottom, brandTop: document.querySelector('.brand').getBoundingClientRect().top, H: innerHeight };
       });
-      assert.ok(pad.top >= phone.insets.top + 10, `the header clears the notch (${pad.top}px for a ${phone.insets.top}px inset)`);
-      assert.ok(pad.brandTop >= phone.insets.top, 'the name is below the notch');
-      assert.ok(pad.nav >= phone.insets.bottom + 6, `the bottom nav clears the home bar (${pad.nav}px for ${phone.insets.bottom}px)`);
+      assert.ok(pad.top >= inset.top + 10, `the header clears the notch (${pad.top}px for a ${inset.top}px inset)`);
+      assert.ok(pad.brandTop >= inset.top, 'the name is below the notch');
+      assert.ok(pad.nav >= inset.bottom + 6, `the bottom nav clears the home bar (${pad.nav}px for ${inset.bottom}px)`);
       assert.ok(Math.abs(pad.navBottom - pad.H) <= 1, 'the nav sits on the bottom edge');
       // A long press on the version with a finger: the party.
       await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
