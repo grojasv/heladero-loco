@@ -2,6 +2,11 @@
 
 All notable changes to Heladero Loco. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.12.1] — 2026-12-05
+### Changed
+- **Kit 1.3.1** (from 1.3.0), installed by the kit-update workflow after this app's tests passed with it. What changed: [the skeleton's docs/KIT.md](https://github.com/grojasv/rvlabs-skeleton/blob/main/docs/KIT.md).
+- Service worker cache `heladero-loco-0.12.1`.
+
 ## [0.12.0] — 2026-12-05
 ### Changed
 - El Heladero Loco is now a vanilla-and-mint soft-serve swirl with lab goggles and a pink tasting spoon. The new mascot has four animated poses and wears the seasonal costumes.
