@@ -699,7 +699,7 @@ await test('share: with no navigator.share (GitHub\'s Linux Chrome) Save downloa
   await page.locator('.kit-sh-msg:not([hidden])').waitFor();
   const copied = await page.evaluate(() => window.__copied);
   assert.equal(copied.length, 1);
-  assert.match(copied[0], /of protein per tub[\s\S]*Per tub: \d+ kcal[\s\S]*Make your own on Heladero Loco: https:\/\/grojasv\.github\.io\/heladero-loco\/$/);
+  assert.match(copied[0], /of protein per tub[\s\S]*Per tub: \d+\skcal[\s\S]*Make your own on Heladero Loco: https:\/\/grojasv\.github\.io\/heladero-loco\/$/);
   // After a rating, the history opens on that tub with its Share button.
   await page.keyboard.press('Escape');
   await page.locator('dialog.kit-sheet').waitFor({ state: 'detached' });
@@ -714,7 +714,7 @@ await test('share: with no navigator.share (GitHub\'s Linux Chrome) Save downloa
   const [dl2] = await Promise.all([page.waitForEvent('download'), page.locator('.kit-sh-save').click()]);
   assert.equal(dl2.suggestedFilename(), 'heladero-loco-share.png');
   await page.waitForFunction(() => window.__copied.length === 2);
-  assert.match(await page.evaluate(() => window.__copied[1]), /2\.5\/5 Texture 2 · Taste 3/);
+  assert.match(await page.evaluate(() => window.__copied[1]), /2\.5\/5 Texture\u00a02 · Taste\u00a03/);
   await page.keyboard.press('Escape');
   await page.goto(`${URL_}#/recipes`);
   await page.goto(`${URL_}#/history`);
@@ -737,6 +737,68 @@ await test('share: where the phone can share files, Share sends the PNG through 
   assert.ok(s.files[0][2] > 20000, 'a real image');
   assert.match(s.text, /Recién salida de la Ninja/);
 });
+await test('share: every rated tub in the diary has its Share button and a labelled delete, not only the one just rated', { setup: fullSeed }, async (page) => {
+  await page.addInitScript(() => {
+    delete Navigator.prototype.share; delete Navigator.prototype.canShare;
+    window.__copied = [];
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (s) => { window.__copied.push(s); } } });
+  });
+  await hub(page);
+  await page.goto(`${URL_}#/history`);
+  await page.locator('.diary [data-act=log-share]').first().waitFor();
+  assert.equal(await page.locator('.just-rated').count(), 0, 'no tub was just rated');
+  assert.equal(await page.locator('.diary [data-act=log-share]').count(), 12, 'one Share per diary entry');
+  const labels = await page.locator('.diary:not(.insight) li').nth(3).locator('button').evaluateAll((bs) => bs.map((b) => [b.getAttribute('aria-label'), Math.round(b.getBoundingClientRect().width), Math.round(b.getBoundingClientRect().height)]));
+  assert.deepEqual(labels.map((l) => l[0]), ['Comparteix', 'Esborra la valoració'], 'said in the app\'s language (Catalan here)');
+  for (const [name, w, h] of labels) assert.ok(w >= 44 && h >= 44, `${name} is a full-size tap (${w}×${h})`);
+  // The fourth entry (index 3: texture 4, taste 2, the note) goes on the card, not the newest one.
+  await page.locator('.diary:not(.insight) li').nth(3).locator('[data-act=log-share]').click();
+  await page.locator('.kit-sh-img').waitFor();
+  await Promise.all([page.waitForEvent('download'), page.locator('.kit-sh-save').click()]);
+  await page.waitForFunction(() => window.__copied.length === 1);
+  assert.match(await page.evaluate(() => window.__copied[0]), /3\/5 Textura\u00a04 · Gust\u00a02/);
+});
+await test('share: a number never leaves its unit on the card (non-breaking spaces); amounts use a decimal comma in ES and CA', {}, async (page) => {
+  await hub(page);
+  const card = await page.evaluate((big) => HL.shareCard({ ...big, texture: 3, taste: 4 }), { mix: [...MIX, { ing: 'goma-xantana', amount: 0.75 }], extras: [] });
+  const text = [card.value, card.label, ...card.lines].join('\n');
+  assert.ok(text.includes('250\u00a0ml') && text.includes('0,75\u00a0g') && /\d+\u00a0kcal · P\u00a0\d+\u00a0g/.test(text), `quantity and unit held together: ${JSON.stringify(text)}`);
+  assert.ok(!/\d [a-z]/i.test(text) && !/\b[PHG] \d/.test(text), `no plain space between a number and its unit: ${JSON.stringify(text)}`);
+  const frozen = await page.evaluate((mix) => HL.shareCard({ mix, state: 'frozen' }).value, MIX);
+  assert.match(frozen, /^\d+\u00a0g$/);
+  await page.locator('.langs [data-lang=en]').click();
+  assert.equal(await page.evaluate(() => HL.amountText({ ing: 'goma-xantana', amount: 0.75 })), '0.75 g');
+});
+await test('access: the rating cones, the steppers and the home screen speak; headings in order; RE-SPIN never breaks at its hyphen', { width: 360, height: 640, text: 130, setup: () => ({ tubs: tubsSeed(), log: fullSeed().log, lang: 'es' }) }, async (page) => {
+  await hub(page);
+  assert.equal(await page.locator('h1').count(), 1, 'the freezer has its heading for a screen reader');
+  for (const [hash, wait] of [['#/history', '.diary'], ['#/recipes', '.recipe'], ['#/rate/3', '.rate'], ['#/spin/1', '#ninja']]) {
+    await page.goto(`${URL_}${hash}`);
+    await page.locator(wait).first().waitFor();
+    const levels = await page.evaluate(() => [...document.querySelectorAll('#view h1, #view h2, #view h3, #view h4')].map((h) => +h.tagName[1]));
+    assert.equal(levels[0], 1, `${hash}: starts with its h1`);
+    levels.forEach((l, i) => i && assert.ok(l <= levels[i - 1] + 1, `${hash}: h${levels[i - 1]} then h${l}`));
+  }
+  await page.goto(`${URL_}#/rate/3`);
+  await page.locator('.rate').waitFor();
+  const cones = await page.locator('.cones').first().evaluate((g) => ({ group: g.getAttribute('aria-label'), names: [...g.querySelectorAll('.cone')].map((b) => b.getAttribute('aria-label')), small: [...g.querySelectorAll('.cone')].filter((b) => b.getBoundingClientRect().width < 36 || b.getBoundingClientRect().height < 40).length }));
+  assert.deepEqual(cones, { group: 'Textura', names: ['1 de 5', '2 de 5', '3 de 5', '4 de 5', '5 de 5'], small: 0 });
+  await page.locator('[data-act=rate-set][data-key=texture][data-v="4"]').click();
+  assert.equal(await page.locator('[data-act=rate-set][data-key=texture][aria-pressed=true]').getAttribute('data-v'), '4');
+  for (const [hash, wait] of [['#/rate/3', '.rate'], ['#/spin/1', '#ninja']]) {
+    await page.goto(`${URL_}${hash}`);
+    await page.locator(wait).first().waitFor();
+    const broken = await page.locator('.nowrap').evaluateAll((els) => els.filter((e) => e.getClientRects().length > 1).length);
+    assert.equal(broken, 0, `${hash}: RE-SPIN is on one line`);
+    if (hash === '#/rate/3') assert.equal(await page.locator('.rate .check > span').count(), 1, 'the tick\'s words wrap as one sentence, not as two flex items');
+  }
+  for (const [hash, sel] of [['#/settings', '[data-act=set-step]'], ['#/shop', '[data-act=shop-step]']]) {
+    await page.goto(`${URL_}${hash}`);
+    await page.locator(sel).first().waitFor();
+    const names = await page.locator(sel).evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label') || ''));
+    assert.ok(names.every((n) => /^(Menos|Más)/.test(n)), `${hash}: − and + are named: ${names}`);
+  }
+});
 for (const [width, height, text] of [[360, 640, 100], [360, 640, 130], [390, 844, 160], [640, 360, 100]]) for (const dark of [false, true]) {
   await test('share sheet and the just-rated card fit', { width, height, dark, text, setup: () => ({ tubs: tubsSeed() }) }, async (page) => {
     await hub(page);
@@ -747,7 +809,7 @@ for (const [width, height, text] of [[360, 640, 100], [360, 640, 130], [390, 844
     await page.locator('[data-act=rate-save]').click();
     await page.locator('.reward').click();
     await page.locator('.just-rated').waitFor();
-    await fits(page, [...SHELL, '.just-rated', '.just-rated b', '.just-rated .score', '.just-rated .share-btn'], 'just rated');
+    await fits(page, [...SHELL, '.just-rated', '.just-rated b', '.just-rated .score', '.just-rated .share-btn', '.diary:not(.insight) li', '.diary-acts .icon-btn'], 'just rated');
     await page.locator('.just-rated .share-btn').click();
     await page.locator('.kit-sh-img').waitFor();
     await page.locator('.kit-sh-img').evaluate((img) => img.decode());

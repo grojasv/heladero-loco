@@ -21,7 +21,7 @@ Not nutrition or medical advice. Macros are computed from label data, never type
 | Audience | Guille only. Public GitHub Pages site, no accounts. All data stays on the phone. |
 | Repo | `grojasv/heladero-loco` → `https://grojasv.github.io/heladero-loco/`. Public. `raw/` stays out of git. |
 | Languages | CA / ES / EN, choice remembered. **ES is the source.** An ingredient that Guille adds keeps the name he types. |
-| Mascot | **El Heladero Loco:** lab coat, wild hair, goggles, an ice cream cone as a test tube. SVG with poses (idle, mix, freeze, cheer). Tone from the Gemini chat: "¡Maestro del frío!", "¡Al laboratorio!". |
+| Mascot | **El Heladero Loco:** a vanilla-and-mint soft-serve swirl in a cone, with lab goggles and a pink tasting spoon (since 0.12.0; before it, a mad scientist in a lab coat holding a cone). SVG with poses (idle, mix, freeze, cheer). Tone from the Gemini chat: "¡Maestro del frío!", "¡Al laboratorio!". |
 | Tubs | **7 by default**, editable in settings. |
 | Portion | One tub is one portion. Macros are shown per whole tub only. |
 | Pantry | Seeded from the Gemini chat and the labels, **editable in the app** (add, edit, hide). **No stock quantities in v1.** |

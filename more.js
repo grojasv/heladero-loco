@@ -81,7 +81,7 @@
       const list = allRecipes();
       view.innerHTML = `<h1 class="title">📖 ${esc(t('recipes'))}</h1>
         <div class="list">${list.map((r, i) => `<article class="card recipe">
-          <div class="rank-head"><h3>${HL.num('R', r.n)}${esc(r.label)}</h3>${r.tested === false ? `<span class="pill warn">${esc(t('untested'))}</span>` : ''}${r.own ? `<span class="pill mint">${esc(t('mine'))}</span>` : ''}</div>
+          <div class="rank-head"><h2>${HL.num('R', r.n)}${esc(r.label)}</h2>${r.tested === false ? `<span class="pill warn">${esc(t('untested'))}</span>` : ''}${r.own ? `<span class="pill mint">${esc(t('mine'))}</span>` : ''}</div>
           ${r.note ? `<p class="rank-sub">${esc(t(r.note))}</p>` : ''}
           ${HL.contents(r.mix)}
           <p class="rank-sub">${esc(HL.macroLine(HL.macros(r.mix)))}</p>
@@ -106,15 +106,15 @@
     for (const r of allRecipes()) for (const x of r.mix) if (counts[r.n]) total.set(x.ing, (total.get(x.ing) || 0) + x.amount * counts[r.n]);
     return [...total.entries()].map(([id, amount]) => ({ i: HL.ing(id), amount })).filter((x) => x.i).sort((a, b) => a.i.n - b.i.n);
   }
-  const shopLine = (x) => `${HL.ingName(x.i)}: ${+x.amount.toFixed(1)} ${x.i.unit}`;
+  const shopLine = (x) => `${HL.ingName(x.i)}: ${HL.numText(x.amount, 1)} ${x.i.unit}`;
   function drawShop() {
     const list = allRecipes(), n = list.reduce((s, r) => s + (counts[r.n] || 0), 0), totals = shopTotals();
     view.innerHTML = `<a class="back" href="#/more">${esc(t('back'))}</a>
       <h1 class="title">🛒 ${esc(t('shop'))}</h1><p class="muted hint">${esc(t('shopHint'))}</p>
       <ul class="card diary">${list.map((r) => `<li><div><b>${HL.num('R', r.n)}${esc(r.label)}</b></div>
-        <span class="stepper"><button type="button" data-act="shop-step" data-n="${r.n}" data-dir="-1">−</button><b>× ${counts[r.n] || 0}</b><button type="button" data-act="shop-step" data-n="${r.n}" data-dir="1">+</button></span></li>`).join('')}</ul>
+        <span class="stepper"><button type="button" data-act="shop-step" data-n="${r.n}" data-dir="-1" aria-label="${esc(t('less'))}">−</button><b>× ${counts[r.n] || 0}</b><button type="button" data-act="shop-step" data-n="${r.n}" data-dir="1" aria-label="${esc(t('more'))}">+</button></span></li>`).join('')}</ul>
       <h2 class="sec">${esc(n ? t('shopTotal', { n }) : t('shopNone'))}</h2>
-      ${n ? `<section class="card"><ul class="contents">${totals.map((x) => `<li><span aria-hidden="true">${esc(x.i.emoji || '🥄')}</span> ${esc(HL.ingName(x.i))} <b>${+x.amount.toFixed(1)} ${x.i.unit}</b></li>`).join('')}</ul>
+      ${n ? `<section class="card"><ul class="contents">${totals.map((x) => `<li><span aria-hidden="true">${esc(x.i.emoji || '🥄')}</span> ${esc(HL.ingName(x.i))} <b>${HL.numText(x.amount, 1)} ${x.i.unit}</b></li>`).join('')}</ul>
         <p class="row end"><button type="button" class="btn small ghost" data-act="copy-macros" data-say="listCopied" data-text="${esc(totals.map(shopLine).join('\n'))}">📋 ${esc(t('copyList'))}</button></p></section>` : ''}`;
   }
   routes.shop = { tab: 'more', render() { drawShop(); HL.say('shop'); } };
@@ -236,7 +236,7 @@
   acts['backup-later'] = () => { store.set('backupSnooze', unsaved() + NUDGE_EVERY); HL.route(); };
   function drawSettings() {
     const s = HL.settings(), muted = window.Sound?.muted;
-    const row = (label, key, value) => `<li><div><b>${esc(label)}</b></div><span class="stepper"><button type="button" data-act="set-step" data-key="${key}" data-dir="-1">−</button><b>${value}</b><button type="button" data-act="set-step" data-key="${key}" data-dir="1">+</button></span></li>`;
+    const row = (label, key, value) => `<li><div><b>${esc(label)}</b></div><span class="stepper"><button type="button" data-act="set-step" data-key="${key}" data-dir="-1" aria-label="${esc(`${t('less')}: ${label}`)}">−</button><b>${value}</b><button type="button" data-act="set-step" data-key="${key}" data-dir="1" aria-label="${esc(`${t('more')}: ${label}`)}">+</button></span></li>`;
     view.innerHTML = `<a class="back" href="#/more">${esc(t('back'))}</a><h1 class="title">⚙️ ${esc(t('settings'))}</h1>
       <ul class="card diary">${row(t('sTubs'), 'tubs', s.tubs)}${row(t('sFreeze'), 'freezeHours', `${s.freezeHours} h`)}
         <li><div><b>${esc(t('sSound'))}</b></div><button type="button" class="btn small ${muted ? 'ghost' : 'mint'}" data-act="set-sound">${muted ? '🔇' : '🔊'} ${esc(t(muted ? 'off' : 'on'))}</button></li></ul>

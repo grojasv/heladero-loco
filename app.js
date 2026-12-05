@@ -2,7 +2,7 @@
 // No build step. Feature screens live in their own files and register themselves on window.HL:
 // HL.routes[name] = { render(arg), tab }, HL.acts[name] = (el, event) => …, HL.tabs.push({ … }).
 window.HL = (() => {
-  const VERSION = '0.12.1'; // keep in sync with CHANGELOG.md and CACHE in sw.js
+  const VERSION = '0.12.2'; // keep in sync with CHANGELOG.md and CACHE in sw.js
   const ID = 'heladero-loco', NAME = 'Heladero Loco'; // app.json id and name (kit/tools/app-json.mjs checks them)
   const STORE = 'heladero'; // the localStorage prefix, older than app.json: never rename it, players' data lives under it
   const LANGS = ['es', 'ca', 'en'];
@@ -83,7 +83,11 @@ window.HL = (() => {
     <div class="m"><b>${r0(m.protein)}<small>g</small></b><span>${esc(t('protein'))}</span></div>
     <div class="m"><b>${r0(m.carbs)}<small>g</small></b><span>${esc(t('carbs'))}</span></div>
     <div class="m"><b>${r0(m.fat)}<small>g</small></b><span>${esc(t('fat'))}</span></div></div>`;
-  const amountText = (item) => { const i = ing(item.ing); return `${+item.amount.toFixed(2)} ${i?.unit || 'g'}`; };
+  // An amount in the player's language: "0,75 g" in Spanish and Catalan, "0.75 g" in English.
+  const numText = (n, digits = 2) => new Intl.NumberFormat(Kit.locale(), { maximumFractionDigits: digits, useGrouping: false }).format(n);
+  const amountText = (item) => { const i = ing(item.ing); return `${numText(item.amount)} ${i?.unit || 'g'}`; };
+  // A panel name such as RE-SPIN never breaks at its hyphen.
+  const nowrap = (text) => esc(text).replace(/RE-SPIN/g, '<span class="nowrap">RE-SPIN</span>');
   const mixVolume = (mix) => (mix || []).reduce((s, x) => s + x.amount, 0); // rough: 1 g counts as 1 ml
 
   // ---------- tubs ----------
@@ -241,6 +245,7 @@ window.HL = (() => {
     const hello = line(count('ready') ? 'readyHello' : 'hello');
     if (greet) { greet = false; window.Sound?.speak(hello, L.lang); }
     view.innerHTML = `
+      <h1 class="sr-only">${esc(t('tabTubs'))}</h1>
       <section class="hero">
         <button type="button" class="mascot" id="heroMascot" data-act="mascot" aria-label="El Heladero Loco">${mascot(count('ready') ? 'cheer' : 'idle')}</button>
         <div class="bubble" id="bubble">${esc(hello)}</div>
@@ -385,7 +390,7 @@ window.HL = (() => {
   });
 
   return {
-    VERSION, FILL_ML, T, t, esc, $, view, store, settings, data, pantry, ing, ingName, macros, macroLine, macroBar, amountText, mixVolume,
+    VERSION, FILL_ML, T, t, esc, $, view, store, settings, data, pantry, ing, ingName, macros, macroLine, macroBar, amountText, numText, nowrap, mixVolume,
     tubs, saveTubs, setTub, tubInfo, tubSvg, tubColor, flavourName, leftText, mascot, line, say, copyText, routes, acts, tabs, go, route,
     dateFmt, timeFmt, num, r0, busy: setBusy, get lang() { return L.lang; },
   };

@@ -2,6 +2,16 @@
 
 All notable changes to Heladero Loco. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.12.2] — 2026-12-06
+### Fixed
+- **Share any rated tub:** every entry of the history's diary has its own 📤 Share button (the card, as for the tub just rated), beside a delete button that a screen reader now names (it said «✕»). Both are 44 px taps.
+- **The share card keeps each number with its unit:** the app passes non-breaking spaces in «280 ml», «45 g», «P 46 g», «Textura 4». (Kit 1.3.1's `wrap()` in `kit/share.js` still breaks at a non-breaking space; once the kit honours them, the card does too.)
+- Amounts use a decimal comma in Spanish and Catalan (`0,75 g` of xanthan gum, not `0.75 g`): the fridge, the tub, the machine, the shopping list and the share card.
+- Access: the rating cones say «3 de 5» and which one is chosen (they said «3»), in a group named Textura or Sabor, and are at least 40 px; the − and + of Settings and Shopping have names; the steppers are 40 px (were 34); the freezer has a heading for screen readers; the ranked mixes and recipes are `h2` under the page's `h1` (they skipped to `h3`); a visible focus ring for keyboard players.
+- RE-SPIN no longer breaks at its hyphen at large text (the machine's step 2 and the rating's tick).
+- Words: What's new 0.12.0 in Catalan said «tenc» (now «tinc»); What's new 0.9.2 spoke of «my ice cream in my hand», which no longer fits the soft-serve swirl (now «what I hold»). SPEC.md described the old mascot; README.md now mentions the share card, the voice and jingle, the costumes, the 360 × 640 floor and the self-updating kit.
+- Service worker cache `heladero-loco-0.12.2`.
+
 ## [0.12.1] — 2026-12-05
 ### Changed
 - **Kit 1.3.1** (from 1.3.0), installed by the kit-update workflow after this app's tests passed with it. What changed: [the skeleton's docs/KIT.md](https://github.com/grojasv/rvlabs-skeleton/blob/main/docs/KIT.md).

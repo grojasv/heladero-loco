@@ -24,6 +24,8 @@
     diary: { es: 'Diario', ca: 'Diari', en: 'Diary' },
     plainMix: { es: 'Mezcla sin proteína', ca: 'Barreja sense proteïna', en: 'Mix with no protein' },
     delAsk: { es: '¿Borrar esta valoración?', ca: 'Vols esborrar aquesta valoració?', en: 'Delete this rating?' },
+    delRating: { es: 'Borrar valoración', ca: 'Esborra la valoració', en: 'Delete rating' },
+    outOf5: { es: '{n} de 5', ca: '{n} de 5', en: '{n} out of 5' },
     respinShort: { es: 'RE-SPIN', ca: 'RE-SPIN', en: 'RE-SPIN' },
     insights: { es: 'Qué funciona', ca: 'Què funciona', en: 'What works' },
     insightsHint: { es: 'Media de todas las tarrinas que llevan cada cosa. Con pocas tarrinas, es solo una pista.', ca: 'Mitjana de totes les terrines que porten cada cosa. Amb poques terrines, només és una pista.', en: 'Average of every tub that had each thing. With few tubs it is only a hint.' },
@@ -44,9 +46,10 @@
     topMix: { es: 'Top: {name}', ca: 'Top: {name}', en: 'Top: {name}' },
     share: { es: 'Compartir', ca: 'Comparteix', en: 'Share' },
     justRated: { es: 'Acabas de valorarla', ca: 'L’acabes de valorar', en: 'Just rated' },
-    shRated: { es: 'Textura {a} · Sabor {b}', ca: 'Textura {a} · Gust {b}', en: 'Texture {a} · Taste {b}' },
+    shRated: { es: 'Textura\u00a0{a} · Sabor\u00a0{b}', ca: 'Textura\u00a0{a} · Gust\u00a0{b}', en: 'Texture\u00a0{a} · Taste\u00a0{b}' },
     shProtein: { es: 'de proteína por tarrina', ca: 'de proteïna per terrina', en: 'of protein per tub' },
-    shPerTub: { es: 'Por tarrina: {k} kcal · P {p} g · H {c} g · G {f} g', ca: 'Per terrina: {k} kcal · P {p} g · H {c} g · G {f} g', en: 'Per tub: {k} kcal · P {p} g · C {c} g · F {f} g' },
+    // A number never leaves its unit or its letter on the card: non-breaking spaces (\u00a0) hold "280 ml", "P 46 g" together.
+    shPerTub: { es: 'Por tarrina: {k}\u00a0kcal · P\u00a0{p}\u00a0g · H\u00a0{c}\u00a0g · G\u00a0{f}\u00a0g', ca: 'Per terrina: {k}\u00a0kcal · P\u00a0{p}\u00a0g · H\u00a0{c}\u00a0g · G\u00a0{f}\u00a0g', en: 'Per tub: {k}\u00a0kcal · P\u00a0{p}\u00a0g · C\u00a0{c}\u00a0g · F\u00a0{f}\u00a0g' },
     shMore: { es: '+{n} más', ca: '+{n} més', en: '+{n} more' },
     shFreezing: { es: 'En el congelador, aún sin probar', ca: 'Al congelador, encara sense tastar', en: 'In the freezer, not tasted yet' },
     shSpun: { es: 'Recién salida de la Ninja', ca: 'Acabada de sortir de la Ninja', en: 'Fresh out of the Ninja' },
@@ -151,7 +154,7 @@
     const m = HL.macros(mix, extras), r0 = HL.r0;
     const name = (x) => { const i = HL.ing(x.ing), fl = i?.flavours?.find((f) => f.id === x.flavour); return `${HL.ingName(i)}${fl ? ` ${fl.name}` : ''}`; };
     const big = new Set([...mix].sort((x, y) => y.amount - x.amount).slice(0, 4)); // the main ones: the four biggest, in the tub's order
-    const main = mix.filter((x) => big.has(x)).map((x) => `${name(x)} ${HL.amountText(x)}`);
+    const main = mix.filter((x) => big.has(x)).map((x) => `${name(x)} ${HL.amountText(x).replace(' ', '\u00a0')}`);
     if (mix.length > 4) main.push(t('shMore', { n: mix.length - 4 }));
     const rated = texture && taste;
     const lines = [main.join(' · ')];
@@ -162,7 +165,7 @@
     const score = rated ? (texture + taste) / 2 : 0;
     return {
       title: mixName(mix),
-      value: rated ? `${fmt1(score)}/5` : `${r0(m.protein)} g`,
+      value: rated ? `${fmt1(score)}/5` : `${r0(m.protein)}\u00a0g`,
       label: rated ? t('shRated', { a: texture, b: taste }) : t('shProtein'),
       lines,
       pose: rated ? (score >= 3 ? 'cheer' : 'mix') : state === 'spun' ? 'cheer' : 'freeze',
@@ -191,8 +194,8 @@
     </svg>`;
   }
   let draft = null; // { slot, texture, taste, respin, note }
-  const cones = (key, value) => `<div class="cones" role="group">${[1, 2, 3, 4, 5].map((n) =>
-    `<button type="button" class="cone${n <= value ? ' on' : ''}" data-act="rate-set" data-key="${key}" data-v="${n}" aria-label="${n}">🍦</button>`).join('')}<b>${value || '–'}</b></div>`;
+  const cones = (key, value) => `<div class="cones" role="group" aria-label="${esc(t(key))}">${[1, 2, 3, 4, 5].map((n) =>
+    `<button type="button" class="cone${n <= value ? ' on' : ''}" data-act="rate-set" data-key="${key}" data-v="${n}" aria-label="${esc(t('outOf5', { n }))}" aria-pressed="${n === value}">🍦</button>`).join('')}<b aria-hidden="true">${value || '–'}</b></div>`;
   function drawRate(fresh) {
     const slot = draft.slot, tub = HL.tubs()[slot], m = HL.macros(tub.mix, tub.extras);
     const okToSave = draft.texture && draft.taste;
@@ -207,7 +210,7 @@
       <section class="card rate">
         <div class="rate-main"><div><h2>${esc(t('texture'))}</h2>${cones('texture', draft.texture)}
           <h2>${esc(t('taste'))}</h2>${cones('taste', draft.taste)}
-          <label class="check"><input type="checkbox" id="rateRespin"${draft.respin ? ' checked' : ''}> ${esc(t('respin'))}</label></div>
+          <label class="check"><input type="checkbox" id="rateRespin"${draft.respin ? ' checked' : ''}> <span>${HL.nowrap(t('respin'))}</span></label></div>
           ${tower(draft.texture, draft.taste, fresh)}</div>
         <label class="field">${esc(t('note'))}<textarea id="rateNote" rows="2" placeholder="${esc(t('notePh'))}">${esc(draft.note)}</textarea></label>
       </section>
@@ -316,7 +319,7 @@
         ${justCard(log)}
         <p class="muted hint">${esc(t('rankingHint'))}</p>
         <div class="list">${rank.map((g, i) => `<article class="card rank${i < 3 ? ` top${i + 1}` : ''}">
-          <div class="rank-head"><span class="medal">${MEDAL[i] || `#${i + 1}`}</span><h3>${esc(mixName(g.mix, g.extras))}</h3><span class="score">${score1(g.score)}<small>/5</small></span></div>
+          <div class="rank-head"><span class="medal">${MEDAL[i] || `#${i + 1}`}</span><h2>${esc(mixName(g.mix, g.extras))}</h2><span class="score">${score1(g.score)}<small>/5</small></span></div>
           <p class="rank-sub">${esc(t('texture'))} ${score1(g.texture)} · ${esc(t('taste'))} ${score1(g.taste)} · ${esc(g.n === 1 ? t('once') : t('times', { n: g.n }))} · ${esc(t('lastTime', { d: HL.dateFmt(g.last, { day: 'numeric', month: 'short' }) }))}</p>
           <p class="rank-sub">${esc(HL.macroLine(HL.macros(g.mix, g.extras)))}</p>
           <details class="what"><summary>${esc(t('contents'))}</summary>${HL.contents([...g.mix, ...g.extras])}</details>
@@ -332,7 +335,8 @@
         <ul class="card diary">${log.map((e, i) => `<li><div><b>${esc(mixName(e.mix, e.extras))}</b>
           <span class="muted">${esc(HL.dateFmt(e.at))} · ${esc(t('texture'))} ${e.texture} · ${esc(t('taste'))} ${e.taste}${e.respin ? ` · ${esc(t('respinShort'))}` : ''} · ${e.macros?.kcal ?? '?'} kcal</span>
           ${e.note ? `<em>«${esc(e.note)}»</em>` : ''}</div>
-          <button type="button" class="x" data-act="hist-del" data-i="${i}" aria-label="✕">✕</button></li>`).join('')}</ul>`;
+          <span class="diary-acts"><button type="button" class="icon-btn" data-act="log-share" data-i="${i}" aria-label="${esc(t('share'))}" title="${esc(t('share'))}">📤</button>
+          <button type="button" class="x icon-btn" data-act="hist-del" data-i="${i}" aria-label="${esc(t('delRating'))}" title="${esc(t('delRating'))}">✕</button></span></li>`).join('')}</ul>`;
     },
   };
   acts['hist-repeat'] = (el) => { const g = ranking()[+el.dataset.i]; if (g) HL.startBuild(g.mix); };

@@ -17,7 +17,7 @@
     spinTitle: { es: 'Tarrina {n} a la Ninja', ca: 'Terrina {n} a la Ninja', en: 'Tub {n} to the Ninja' },
     machine: { es: 'En la máquina', ca: 'A la màquina', en: 'On the machine' },
     step1: { es: 'Programa <b>LIGHT ICE CREAM</b>, nada más sacarla del congelador.', ca: 'Programa <b>LIGHT ICE CREAM</b>, tot just treta del congelador.', en: 'Run <b>LIGHT ICE CREAM</b>, straight out of the freezer.' },
-    step2: { es: '¿Queda arenoso? Echa 1 cucharada de bebida en el centro y pulsa <b>RE-SPIN</b>.', ca: 'Queda sorrenc? Posa 1 cullerada de beguda al centre i prem <b>RE-SPIN</b>.', en: 'Crumbly? Add 1 tablespoon of drink in the centre and press <b>RE-SPIN</b>.' },
+    step2: { es: '¿Queda arenoso? Echa 1 cucharada de bebida en el centro y pulsa <b class="nowrap">RE-SPIN</b>.', ca: 'Queda sorrenc? Posa 1 cullerada de beguda al centre i prem <b class="nowrap">RE-SPIN</b>.', en: 'Crumbly? Add 1 tablespoon of drink in the centre and press <b class="nowrap">RE-SPIN</b>.' },
     step3: { es: 'Extras: haz un hueco hasta el fondo, échalos dentro y pulsa <b>EXTRAS</b>.', ca: 'Extres: fes un forat fins al fons, posa’ls a dins i prem <b>EXTRAS</b>.', en: 'Extras: dig a hole to the bottom, drop them in and press <b>EXTRAS</b>.' },
     extras: { es: 'Extras', ca: 'Extres', en: 'Extras' },
     noExtras: { es: 'Sin extras. Toca uno abajo para añadirlo.', ca: 'Sense extres. Toca’n un a sota per afegir-lo.', en: 'No extras. Tap one below to add it.' },

@@ -20,7 +20,11 @@
 - **A freezer of tubs** counts down the freezing hours and tells you when a tub is ready for the machine.
 - **The machine step** shows the program to use, the extras to add and the final macros.
 - **Rate every tub** and get a ranking of your mixes, plus what works: which protein, flavour or extra scores best.
-- **Recipes, a shopping list, guides and a backup**, with El Heladero Loco talking you through it all. He's a vanilla-and-mint Soft-Serve Swirl with lab goggles and a pink tasting spoon.
+- **Share a tub** as a picture card with its recipe, rating and macros: from the freezer, the machine, the rating or any tub in the diary.
+- **Recipes, a shopping list, guides and a backup file**; there are no accounts and your data stays on your phone.
+- **He talks and has his own jingle**: his Spanish lines are recorded, Catalan and English use your phone's voice, and one button mutes it all. He dresses up for Christmas, Halloween, Sant Jordi and more.
+- **Made for phones** from 360 × 640 up, in Spanish, Catalan and English, and it installs like an app and updates itself (the shared RV Labs kit updates itself too).
+- **El Heladero Loco** talks you through it all. He's a vanilla-and-mint Soft-Serve Swirl with lab goggles and a pink tasting spoon.
 
 ## Run it locally
 
