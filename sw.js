@@ -4,10 +4,10 @@
 // GitHub Pages sends max-age=600, so fetches use cache: 'no-cache' (revalidate with the ETag; a 304 is cheap).
 // The recorded voice clips are not in SHELL: kit/speech.js keeps them in its own cache, `heladero-loco-speech`, across releases
 // (their file names never change meaning), so this worker leaves that cache and those requests alone.
-const CACHE = 'heladero-loco-0.12.4';
+const CACHE = 'heladero-loco-0.13.0';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'fx.js', 'builder.js', 'spin.js', 'history.js', 'more.js', 'mascot.js', 'sound.js', 'manifest.webmanifest', 'app.json', 'CHANGELOG.md',
   'kit/intro.js', 'kit/kit.css', 'kit/core.js', 'kit/update.js', 'kit/install.js', 'kit/i18n.js', 'kit/news.js', 'kit/footer.js', 'kit/backup.js', 'kit/season.js', 'kit/secrets.js', 'kit/speech.js', 'kit/sound.js', 'kit/share.js',
-  'icons/icon.svg', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'data/lines.json', 'data/ingredients.json', 'data/recipes.json', 'data/guides.json', 'data/news.json', 'speech/manifest.json'];
+  'icons/icon.svg', 'icons/favicon-32.png', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'data/lines.json', 'data/ingredients.json', 'data/recipes.json', 'data/guides.json', 'data/news.json', 'speech/manifest.json'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));

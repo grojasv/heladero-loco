@@ -111,11 +111,11 @@
   }
 
   function spark(x, y, color) {
-    return `<path transform="translate(${x} ${y})" d="M0,-8 Q1,-1 8,0 Q1,1 0,8 Q-1,1 -8,0 Q-1,-1 0,-8 Z" fill="${color}" stroke="${C.ink}" stroke-width="2" stroke-linejoin="round"/>`;
+    return `<path class="mascot-deco" transform="translate(${x} ${y})" d="M0,-8 Q1,-1 8,0 Q1,1 0,8 Q-1,1 -8,0 Q-1,-1 0,-8 Z" fill="${color}" stroke="${C.ink}" stroke-width="2" stroke-linejoin="round"/>`;
   }
 
   function flake(x, y, scale) {
-    return `<path transform="translate(${x} ${y}) scale(${scale})" d="M-8,0 H8 M0,-8 V8 M-5.7,-5.7 L5.7,5.7 M-5.7,5.7 L5.7,-5.7"
+    return `<path class="mascot-deco" transform="translate(${x} ${y}) scale(${scale})" d="M-8,0 H8 M0,-8 V8 M-5.7,-5.7 L5.7,5.7 M-5.7,5.7 L5.7,-5.7"
       fill="none" stroke="#77a9df" stroke-width="2.8" stroke-linecap="round"/>`;
   }
 
@@ -132,7 +132,7 @@
     const leftArm = arm('M69,141 C43,150 48,164 70,168') + mitten(70, 168, 105);
     if (pose === 'mix') {
       return leftArm + arm('M130,143 Q152,150 165,121') + spoon(165, 121, 22) + mitten(165, 121, 14) +
-        `<g class="hl-bubbles" fill="${C.mint}" stroke="${C.ink}" stroke-width="2">
+        `<g class="hl-bubbles mascot-deco" fill="${C.mint}" stroke="${C.ink}" stroke-width="2">
           <circle cx="179" cy="67" r="4"/><circle cx="168" cy="60" r="3"/><circle cx="185" cy="55" r="2.5"/>
         </g>`;
     }
@@ -148,7 +148,7 @@
     svg(pose = 'idle', { size } = {}) {
       pose = check(pose);
       return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 228"${sizeAttrs(size, 228 / 200)} class="heladero pose-${pose}" role="img" aria-label="El Heladero Loco">` +
-        `<ellipse cx="104" cy="222" rx="48" ry="5" fill="${C.ink}" opacity="0.14"/>` +
+        `<ellipse class="mascot-deco" cx="104" cy="222" rx="48" ry="5" fill="${C.ink}" opacity="0.14"/>` +
         body() + limbs(pose) + `<g transform="translate(100 86)">${headGroup(pose)}</g></svg>`;
     },
     head(pose = 'idle', { size } = {}) {

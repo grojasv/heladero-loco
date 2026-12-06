@@ -1,9 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-<rect width="512" height="512" fill="#8fe0c4"/>
-<polygon points="256,256 636.0,256.0 617.4,373.4" fill="#fff7e8" opacity="0.5"/><polygon points="256,256 563.4,479.4 479.4,563.4" fill="#fff7e8" opacity="0.5"/><polygon points="256,256 373.4,617.4 256.0,636.0" fill="#fff7e8" opacity="0.5"/><polygon points="256,256 138.6,617.4 32.6,563.4" fill="#fff7e8" opacity="0.5"/><polygon points="256,256 -51.4,479.4 -105.4,373.4" fill="#fff7e8" opacity="0.5"/><polygon points="256,256 -124.0,256.0 -105.4,138.6" fill="#fff7e8" opacity="0.5"/><polygon points="256,256 -51.4,32.6 32.6,-51.4" fill="#fff7e8" opacity="0.5"/><polygon points="256,256 138.6,-105.4 256.0,-124.0" fill="#fff7e8" opacity="0.5"/><polygon points="256,256 373.4,-105.4 479.4,-51.4" fill="#fff7e8" opacity="0.5"/><polygon points="256,256 563.4,32.6 617.4,138.6" fill="#fff7e8" opacity="0.5"/>
-<circle cx="256" cy="256" r="198" fill="none" stroke="#ff8fb1" stroke-width="12"/>
-<circle cx="256" cy="256" r="206" fill="none" stroke="#2b2140" stroke-width="3"/>
-<svg x="91" y="101" width="330" height="330" xmlns="http://www.w3.org/2000/svg" viewBox="-70 -83 140 140" class="heladero-head" role="img" aria-label="El Heladero Loco"><g class="hl-head">
+<style>.mascot-deco,.mascot-shadow,.mascot-spark,.mascot-steam,.mascot-confetti,.mascot-dots,.mascot-drop,.mascot-glow,.mascot-puffs,.mascot-puff,.mascot-zzz,.mascot-mark,.mascot-bubbles{display:none!important}</style>
+<defs><filter id="edge" filterUnits="userSpaceOnUse" x="0" y="0" width="512" height="512" color-interpolation-filters="sRGB">
+<feGaussianBlur in="SourceAlpha" stdDeviation="4.69"/>
+<feComponentTransfer result="grown"><feFuncA type="linear" slope="14" intercept="-1.1"/></feComponentTransfer>
+<feFlood flood-color="#2b2140"/><feComposite in2="grown" operator="in"/>
+<feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<rect width="512" height="512" fill="#6bc4a7"/>
+<g filter="url(#edge)"><svg x="44.03" y="37.57" width="443.33" height="443.33" overflow="visible" xmlns="http://www.w3.org/2000/svg" viewBox="-70 -83 140 140" class="heladero-head" role="img" aria-label="El Heladero Loco"><g class="hl-head">
       <path d="M-43,-18 C-52,-28 -37,-41 -26,-48 C-14,-56 -12,-67 -22,-68
         C-25,-68 -26,-67 -29,-66 C-25,-76 -12,-81 1,-78 C18,-75 25,-62 24,-49
         C23,-39 19,-35 19,-32 C33,-33 46,-22 41,-8 C50,3 48,14 43,19
@@ -38,5 +41,5 @@
       <path d="M-17,19 Q1,26 17,17 Q12,37 0,38 Q-10,38 -17,19 Z" fill="#2b2140" stroke="#2b2140" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
       <path d="M-11,32 Q0,24 11,31 Q6,38 0,38 Q-6,38 -11,32 Z" fill="#ff8fb1"/>
     </g>
-    </g></svg>
+    </g></svg></g>
 </svg>

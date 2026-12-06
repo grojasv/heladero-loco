@@ -16,7 +16,9 @@
     "light": "#fff7e8",
     "dark": "#1d1830",
     "theme": "#8fe0c4",
-    "background": "#fff7e8"
+    "background": "#fff7e8",
+    "icon": "#6bc4a7",
+    "ink": "#2b2140"
   },
   "url": "https://grojasv.github.io/heladero-loco/",
   "repo": "https://github.com/grojasv/heladero-loco",

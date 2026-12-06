@@ -7,6 +7,7 @@
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkIcons } from '../kit/tools/icons.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f, d) => (existsSync(join(root, 'data', f)) ? JSON.parse(readFileSync(join(root, 'data', f), 'utf8')) : d);
@@ -134,6 +135,7 @@ for (const k of ['name', 'short_name', 'description', 'start_url', 'scope', 'dis
 if (manifest.start_url !== './' || manifest.scope !== './') err('manifest: start_url and scope must be "./"');
 for (const i of manifest.icons || []) if (!existsSync(join(root, i.src))) err(`manifest: ${i.src} does not exist`);
 if (!(manifest.icons || []).some((i) => i.purpose === 'maskable')) err('manifest: no maskable icon');
+for (const m of checkIcons(root)) err(m);
 
 if (errors.length) { console.error(errors.join('\n')); console.error(`\n${errors.length} problem(s)`); process.exit(1); }
 console.log(`validate: ok (version ${VERSION}, ${Object.keys(ingredients).length} ingredients, ${recipes.length} recipes, ${Object.keys(read('lines.json', {})).length} line pools, ${news?.length || 0} news, ${shell.length} shell files)`);

@@ -2,6 +2,15 @@
 
 All notable changes to Heladero Loco. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.13.0] — 2026-12-06
+### Changed
+- **Kit 1.4.0** (from 1.3.2): the RV Labs family rules for mascots, icons and the name under the icon ([the skeleton's conventions, § 8](https://github.com/grojasv/rvlabs-skeleton/blob/main/docs/CONVENTIONS.md#8-the-mascot)).
+- The icon is drawn by the kit's shared recipe (`kit/tools/icons.mjs`): the Heladero's real head, bigger, on one flat mint (`#6bc4a7`, a little deeper than the theme's so the cream swirl stands out), with a thicker outline; no rays and no ring. A maskable set of its own in 192 and 512, fitted inside the safe circle (the ordinary 512 icon was reused as maskable before), and a 32 px PNG favicon.
+- `docs/mascot.svg` is in the frame all the RV Labs apps share (238 × 220, the same height, the feet on one line). His sparkles, snowflakes, bubbles and floor shadow are marked `mascot-deco` in `mascot.js`, so the icons leave them out; the drawing itself is unchanged.
+- New: on the dark theme the Heladero wears the kit's thin warm rim (`--kit-rim`), so his dark outline no longer sinks into the background: on the hub, the toast, the intro, the reward card and the workbench. Nothing on the light theme. His floor shadow, which could not be seen on dark, is not drawn there.
+- The name under the icon stays `Heladero`; an iPhone is now told it too (`apple-mobile-web-app-title`).
+- Service worker cache `heladero-loco-0.13.0`.
+
 ## [0.12.4] — 2026-12-06
 ### Fixed
 - **Scores in your language:** a score reads «2,5/5» in Spanish and Catalan and «2.5/5» in English, everywhere one shows: the ranking (and its texture and taste), what works, the 🏆 mixes offered when filling a tub, the record card and the share card. The saved ratings are unchanged (plain numbers).

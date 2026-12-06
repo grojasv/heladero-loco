@@ -10,7 +10,7 @@ The app is plain HTML, CSS and JavaScript, with no build step.
 - `fx.js`: effects only (the intro through `Kit.intro.play`, flying ingredients, rolling numbers, the reward card, and the secrets through `Kit.secrets`).
 - `mascot.js`: El Heladero Loco (SVG). `sound.js`: effects and voice.
 - `data/`: ingredients, recipes, guides, the mascot's lines and What's new (`news.json`).
-- `scripts/`: `make-icons.mjs` (app icons and `docs/mascot.svg` from the mascot), `validate.mjs` (data, version and shell checks), `test-browser.mjs` (the app in real Chrome), `test-phone.mjs` (emulated iPhone and Android, touch only; `--live <url>` for the smoke check after a release) and `serve.mjs` (a small local server).
+- `scripts/`: `make-icons.mjs` (app icons and `docs/mascot.svg` from the mascot, by the kit's shared recipe: `kit/tools/icons.mjs`), `validate.mjs` (data, version and shell checks), `test-browser.mjs` (the app in real Chrome), `test-phone.mjs` (emulated iPhone and Android, touch only; `--live <url>` for the smoke check after a release) and `serve.mjs` (a small local server).
 - `docs/`: the README images (`mascot.svg`, `phones.png`), this page and `PHONE-CHECK.md` (what only a real phone can confirm).
 
 ## Run locally

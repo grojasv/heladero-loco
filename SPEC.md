@@ -137,7 +137,7 @@ products, as Guille asked, taken from copies of the label because aldi.es shows 
 Plain HTML/CSS/JS, no build step, relative paths only. The shared parts come from the RV Labs kit (`kit/`, synced from the skeleton, never edited here); `app.json` says what the app is.
 - **Install:** `manifest.webmanifest` + a network-first `sw.js`. Since 0.8.0 a new version reloads the app once when it takes over, never while the player is busy (`HL.busy`).
 - **Version:** one `VERSION` in `app.js`, shown in the footer, matching `CHANGELOG.md` (Keep a Changelog, SemVer).
-- **Mascot:** `mascot.js` (UMD) + `scripts/make-icons.mjs` for the icons.
+- **Mascot:** `mascot.js` (UMD) + `scripts/make-icons.mjs` for the icons (the kit's shared recipe since 0.13.0: his real head on one flat mint, `kit/tools/icons.mjs`).
 - **Checks:** `npm test`: `scripts/validate.mjs` for the data (unique numbers, all 3 languages, macros present), the kit and `app.json` checks, the browser tests and the emulated phones (`scripts/test-phone.mjs`).
 - **Sizes:** the smallest supported screen is 360×640 (640×360 in landscape); tested at 360×640, 390×844, 412×915, 640×360 and 844×390, light and dark, text at 130 % on 360×640 and 160 % on 390×844.
 

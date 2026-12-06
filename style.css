@@ -22,18 +22,19 @@
     radial-gradient(circle at 78% 92%, #fff0c2 0 12%, transparent 13%), #fff7e8;
   --display: "Baloo 2", "Trebuchet MS", system-ui, sans-serif;
   --body: "Nunito", system-ui, -apple-system, sans-serif;
+  --halo: none; /* the mascot's rim: only on the dark theme (kit.css --kit-rim) */
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --ink: #f6efe0; --muted: #b3a9cc; --bg: #1d1830; --card: #2a2342; --edge: #0d0a18; --bar: rgb(29 24 48 / 93%);
-    --fridge: #243150; --shelf: #3d5378; --warn: #8a5a1c; --mint-dark: #8fe0c4; --pink-dark: #ff8fb1;
+    --fridge: #243150; --shelf: #3d5378; --warn: #8a5a1c; --mint-dark: #8fe0c4; --pink-dark: #ff8fb1; --halo: var(--kit-rim); --floor: 0;
     --paper: radial-gradient(circle at 12% 8%, #243a44 0 13%, transparent 14%),
       radial-gradient(circle at 90% 26%, #3b2440 0 10%, transparent 11%), #1d1830;
   }
 }
 :root[data-theme="dark"] {
   --ink: #f6efe0; --muted: #b3a9cc; --bg: #1d1830; --card: #2a2342; --edge: #0d0a18; --bar: rgb(29 24 48 / 93%);
-  --fridge: #243150; --shelf: #3d5378; --warn: #8a5a1c; --mint-dark: #8fe0c4; --pink-dark: #ff8fb1;
+  --fridge: #243150; --shelf: #3d5378; --warn: #8a5a1c; --mint-dark: #8fe0c4; --pink-dark: #ff8fb1; --halo: var(--kit-rim); --floor: 0;
   --paper: radial-gradient(circle at 12% 8%, #243a44 0 13%, transparent 14%), #1d1830;
 }
 
@@ -99,6 +100,9 @@ button { font: inherit; color: inherit; }
 .hero { display: flex; align-items: center; gap: 6px; margin: 4px 0 6px; }
 .mascot { flex: 0 0 118px; border: 0; background: none; padding: 0; padding-top: var(--kit-hat-room-px, 0px); cursor: pointer; } /* a seasonal hat rises above him: kit/season.js measures the room */
 .mascot svg { display: block; width: 100%; height: auto; }
+/* His ink outline sinks into the dark theme's backgrounds: there he wears the kit's thin warm rim (--halo is none on light). */
+.mascot, .toast-head, .intro-mascot, .reward-head, .bench-face { filter: var(--halo); }
+svg.heladero > ellipse.mascot-deco { opacity: var(--floor, 0.14); } /* the floor shadow: gone on dark, where it cannot be seen and the rim would turn it into a pale puddle */
 .mascot .hl-head { animation: bob 3.2s ease-in-out infinite; transform-origin: 0 40px; }
 .mascot .hl-spoon { animation: sway 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
 .mascot .hl-bubbles circle { animation: bubble 1.8s ease-in infinite; }
