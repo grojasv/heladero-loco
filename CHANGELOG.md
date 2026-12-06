@@ -2,6 +2,11 @@
 
 All notable changes to Heladero Loco. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.12.3] — 2026-12-06
+### Changed
+- **Kit 1.3.2** (from 1.3.1), installed by the kit-update workflow after this app's tests passed with it. What changed: [the skeleton's docs/KIT.md](https://github.com/grojasv/rvlabs-skeleton/blob/main/docs/KIT.md).
+- Service worker cache `heladero-loco-0.12.3`.
+
 ## [0.12.2] — 2026-12-06
 ### Fixed
 - **Share any rated tub:** every entry of the history's diary has its own 📤 Share button (the card, as for the tub just rated), beside a delete button that a screen reader now names (it said «✕»). Both are 44 px taps.
