@@ -55,9 +55,21 @@ button { font: inherit; color: inherit; }
 .top { display: flex; align-items: center; gap: 8px; padding: calc(10px + env(safe-area-inset-top)) 0 8px; }
 .brand { font: 800 1.45rem var(--display); text-decoration: none; margin-right: auto; letter-spacing: 0.2px; }
 .brand b { color: var(--pink-dark); }
-.mute { flex: none; border: 2px solid var(--edge); background: var(--card); border-radius: 999px; width: 38px; height: 38px; font-size: 1.05rem; box-shadow: 2px 2px 0 var(--edge); cursor: pointer; }
-.langs { flex: none; display: flex; border: 2px solid var(--edge); border-radius: 999px; overflow: hidden; background: var(--card); box-shadow: 2px 2px 0 var(--edge); }
-.langs button { border: 0; background: none; padding: 7px 9px; font-weight: 800; font-size: 0.78rem; cursor: pointer; }
+.mute { position: relative; flex: none; border: 2px solid var(--edge); background: var(--card); border-radius: 999px; width: 38px; height: 38px; font-size: 1.05rem; box-shadow: 2px 2px 0 var(--edge); cursor: pointer; }
+/* About 44 px to tap (0.12.4), with the header as it looks: at 360 px "Heladero Loco" has only 12 px to spare, so the
+   pill cannot grow much. The round button keeps its 38 px look and an invisible ring takes the taps around it (44 px).
+   The language buttons get an invisible band above and below (44 px tall); CA and EN reach out sideways into the gap and
+   the gutter (about 43 px wide), and ES, between them, is a little wider (40 px). The pill no longer clips (overflow would cut
+   those bands off), so the end buttons round their own corners for the active colour. */
+.mute::after { content: ''; position: absolute; inset: -5px; border-radius: 999px; }
+.langs { flex: none; display: flex; border: 2px solid var(--edge); border-radius: 999px; background: var(--card); box-shadow: 2px 2px 0 var(--edge); }
+.langs button { position: relative; border: 0; background: none; padding: 7px 9px; font-weight: 800; font-size: 0.78rem; cursor: pointer; }
+.langs button::after { content: ''; position: absolute; inset: -6px 0; }
+.langs button:first-child { border-radius: 999px 0 0 999px; }
+.langs button:first-child::after { left: -7px; }
+.langs button:nth-child(2) { min-width: 40px; }
+.langs button:last-child { border-radius: 0 999px 999px 0; }
+.langs button:last-child::after { right: -8px; }
 .langs button.active { background: var(--mint); color: #2b2140; }
 
 /* ---------- common pieces ---------- */

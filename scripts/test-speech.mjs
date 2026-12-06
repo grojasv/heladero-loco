@@ -148,7 +148,7 @@ await test('back to the freezer by its tab: he greets aloud', {}, async (page) =
 
 await test('mute: silences clips and the phone, is remembered, and the app still works; the voice picker is in Settings', {}, async (page) => {
   await page.locator('#muteBtn').click();
-  assert.equal(await page.locator('#muteBtn').getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('#muteBtn').getAttribute('aria-pressed'), 'false', 'muted: the Sound button is not pressed');
   await page.locator('#heroMascot').click();
   await page.locator('.langs [data-lang=en]').click();
   await page.locator('#heroMascot').click();
@@ -157,7 +157,7 @@ await test('mute: silences clips and the phone, is remembered, and the app still
   assert.equal(await page.evaluate((s) => localStorage.getItem(`${s}.mute`), STORE), '1');
   await page.reload();
   await page.locator('#tubs').waitFor();
-  assert.equal(await page.locator('#muteBtn').getAttribute('aria-pressed'), 'true', 'still muted after a reload');
+  assert.equal(await page.locator('#muteBtn').getAttribute('aria-pressed'), 'false', 'still muted after a reload');
   await page.locator('#heroMascot').click();
   await page.locator('.tub.st-empty').first().click();
   await page.locator('[data-act=ing-add]').first().click();

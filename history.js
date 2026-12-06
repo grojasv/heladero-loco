@@ -123,7 +123,7 @@
     })).filter((x) => x.rows.length);
   }
   HL.insights = insights;
-  HL.loaders.push(() => ranking().slice(0, 3).map((g) => ({ label: `🏆 ${mixName(g.mix)} (${g.score.toFixed(1)})`, mix: g.mix })));
+  HL.loaders.push(() => ranking().slice(0, 3).map((g) => ({ label: `🏆 ${mixName(g.mix)} (${score1(g.score)})`, mix: g.mix })));
 
   // ---------- badges ----------
   // Earned from the diary alone, so they survive a backup and an import. "badges" on the phone only remembers
@@ -149,7 +149,11 @@
   // The name, the rating (or, before it is tasted, its protein), the main ingredients with their amounts and the macros of
   // the tub (one tub is one serving). From a tub in the freezer, at the machine, at the rating and right after it.
   // Kit.share.open shows the card first ("this is what you send"); its Share button sends it from a second tap.
-  const fmt1 = (n) => (Math.round(n * 10) % 10 ? n.toFixed(1) : String(Math.round(n)));
+  // A score in the player's language, as the amounts are (HL.numText): "2,5" in Spanish and Catalan, "2.5" in English.
+  // fmt1 drops a ".0" (4/5), score1 always keeps one decimal (4.0). Only the text changes; the log keeps plain numbers.
+  const scoreText = (n, min) => new Intl.NumberFormat(Kit.locale(), { minimumFractionDigits: min, maximumFractionDigits: 1, useGrouping: false }).format(n);
+  const fmt1 = (n) => scoreText(n, 0);
+  const score1 = (n) => scoreText(n, 1);
   function shareCard({ mix = [], extras = [], texture, taste, respin, state }) {
     const m = HL.macros(mix, extras), r0 = HL.r0;
     const name = (x) => { const i = HL.ing(x.ing), fl = i?.flavours?.find((f) => f.id === x.flavour); return `${HL.ingName(i)}${fl ? ` ${fl.name}` : ''}`; };
@@ -276,7 +280,7 @@
     HL.go('#/history');
     setTimeout(() => {
       HL.say(record ? 'record' : score >= 4.5 ? 'rateTop' : score < 3 ? 'rateLow' : 'rateMid');
-      if (record) HL.fx?.reward({ emoji: '🏆', title: t('newRecord'), lines: [t('recordLine', { s: score.toFixed(1) }), ...fresh.map((b) => `${b.icon} ${t(b.name)}`)] });
+      if (record) HL.fx?.reward({ emoji: '🏆', title: t('newRecord'), lines: [t('recordLine', { s: score1(score) }), ...fresh.map((b) => `${b.icon} ${t(b.name)}`)] });
       else if (fresh.length) HL.fx?.reward({ emoji: fresh[0].icon, title: t('newBadge'), lines: fresh.map((b) => t(b.name)) });
       HL.busy(false, 'rate'); // saved, and a reward card (if any) holds a waiting update until it closes
     }, 80);
@@ -304,7 +308,6 @@
     return `<section class="card just-rated"><div><span class="muted">${esc(t('justRated'))}</span><b>${esc(mixName(e.mix, e.extras))}</b></div>
       <span class="score">${fmt1((e.texture + e.taste) / 2)}<small>/5</small></span>${HL.shareBtn('log-share', ' data-i="0"')}</section>`;
   };
-  const score1 = (n) => n.toFixed(1);
   const MEDAL = ['🥇', '🥈', '🥉'];
   routes.history = {
     tab: 'history',

@@ -1,5 +1,16 @@
 [
   {
+    "id": 12,
+    "version": "0.12.4",
+    "date": "2026-12-06",
+    "emoji": "🏆",
+    "text": {
+      "es": "Las notas ya llevan coma, como debe ser: 2,5 sobre 5. Y los botones de arriba, el sonido y el idioma, son más fáciles de tocar.",
+      "ca": "Les notes ja porten coma, com ha de ser: 2,5 sobre 5. I els botons de dalt, el so i l’idioma, són més fàcils de tocar.",
+      "en": "The buttons up top, for sound and language, are easier to tap now. Tap just around them and they still hear you."
+    }
+  },
+  {
     "id": 11,
     "version": "0.12.2",
     "date": "2026-12-06",

@@ -263,11 +263,14 @@ await test('shell: footer, What\'s new, changelog, mute, install help, the masco
   assert.match(await page.locator('.title').innerText(), /Novedades/);
   await page.goto(URL_);
   await page.locator('#tubs').waitFor();
-  assert.equal(await page.locator('#muteBtn').getAttribute('aria-pressed'), 'true');
+  // The button is labelled "Sound": pressed while the sound is on, not pressed while muted (it read the other way before 0.12.4).
+  assert.equal(await page.locator('#muteBtn').getAttribute('aria-label'), 'Sonido');
+  assert.equal(await page.locator('#muteBtn').getAttribute('aria-pressed'), 'false', 'muted: Sound is not pressed');
   await page.locator('#muteBtn').click();
   assert.equal(await page.evaluate((s) => localStorage.getItem(`${s}.mute`), STORE), '0', 'one tap unmutes, saved');
+  assert.equal(await page.locator('#muteBtn').getAttribute('aria-pressed'), 'true', 'sound on: Sound is pressed');
   await page.locator('#muteBtn').click();
-  assert.equal(await page.locator('#muteBtn').getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('#muteBtn').getAttribute('aria-pressed'), 'false', 'muted again');
   assert.ok(await page.locator('#installHelp').isHidden());
   await page.locator('#installBtn').click(); // no install prompt in a test browser: the help shows instead
   assert.ok(await page.locator('#installHelp').isVisible(), 'the install help shows when the browser cannot prompt');
@@ -666,8 +669,8 @@ await test('share: the card is a PNG of 1080×1350, not blank, with him, the nam
   assert.ok(r.colours >= 6, `not blank (${r.colours} colours)`);
   assert.ok(r.mascot > 0.15, `he is drawn (${Math.round(r.mascot * 100)} % of his box)`);
   assert.deepEqual(r.cut, [], 'nothing cut');
-  for (const w of ['4.5/5', 'Textura 4 · Sabor 5', 'Bebida', '250 ml', 'Por tarrina:', 'kcal', 'RE-SPIN']) assert.ok(r.words.includes(w), `«${w}» is on it: ${r.words}`);
-  assert.match(r.text, /4\.5\/5[\s\S]*Hazte la tuya en Heladero Loco: https:\/\/grojasv\.github\.io\/heladero-loco\/$/);
+  for (const w of ['4,5/5', 'Textura 4 · Sabor 5', 'Bebida', '250 ml', 'Por tarrina:', 'kcal', 'RE-SPIN']) assert.ok(r.words.includes(w), `«${w}» is on it: ${r.words}`);
+  assert.match(r.text, /4,5\/5[\s\S]*Hazte la tuya en Heladero Loco: https:\/\/grojasv\.github\.io\/heladero-loco\/$/);
   assert.equal(r.name, 'heladero-loco-share.png');
   const f = await readCard(page, { mix: MIX, state: 'frozen' });
   assert.ok(/\d+ g/.test(f.words) && f.words.includes('de proteína por tarrina') && f.words.includes('En el congelador'), `a tub not tasted yet shows its protein: ${f.words}`);
@@ -768,6 +771,45 @@ await test('share: a number never leaves its unit on the card (non-breaking spac
   assert.match(frozen, /^\d+\u00a0g$/);
   await page.locator('.langs [data-lang=en]').click();
   assert.equal(await page.evaluate(() => HL.amountText({ ing: 'goma-xantana', amount: 0.75 })), '0.75 g');
+});
+// A score has a decimal comma in Spanish and Catalan and a point in English, wherever it shows; the log keeps plain numbers.
+const SCORE_LOG = [
+  { at: '2026-12-01T20:00:00.000Z', mix: MIX, extras: [], filledAt: Date.UTC(2026, 10, 29), macros: { kcal: 210, protein: 31, carbs: 22, fat: 4 }, texture: 2, taste: 3, respin: false, note: '' },
+  { at: '2026-11-30T20:00:00.000Z', mix: MIX, extras: [], filledAt: Date.UTC(2026, 10, 28), macros: { kcal: 210, protein: 31, carbs: 22, fat: 4 }, texture: 3, taste: 3, respin: false, note: '' },
+];
+for (const [lang, sep] of [['es', ','], ['ca', ','], ['en', '.']]) await test(`scores: "2${sep}5/5" in ${lang}, on the ranking, the insights, the loaders and the share card; the log unchanged`, { setup: { lang, log: SCORE_LOG } }, async (page) => {
+  await hub(page);
+  await page.goto(`${URL_}#/history`);
+  await page.locator('.rank .score').first().waitFor();
+  const d = (s) => s.replace('.', sep);
+  assert.equal((await page.locator('.rank .score').first().innerText()).replace(/\s/g, ''), d('2.8/5'), 'the ranking: the average of 2.5 and 3');
+  assert.ok((await page.locator('.rank .rank-sub').first().innerText()).includes(` ${d('2.5')} · `), 'texture on the ranking');
+  assert.equal(await page.locator('.insight .score').first().innerText(), d('2.8'), 'the insights');
+  const other = sep === ',' ? '.' : ',';
+  assert.ok(!(await page.locator('.rank, .insight').allInnerTexts()).join(' ').match(new RegExp(`\\d\\${other}\\d`)), `no "${other}" in a score`);
+  const card = await page.evaluate(() => HL.shareCard({ mix: [{ ing: 'bebida-soja', amount: 250 }], texture: 2, taste: 3 }).value);
+  assert.equal(card, d('2.5/5'), 'the share card');
+  assert.equal(await page.evaluate(() => HL.shareCard({ mix: [{ ing: 'bebida-soja', amount: 250 }], texture: 4, taste: 4 }).value), '4/5', 'a whole score stays whole');
+  const loader = await page.evaluate(() => HL.loaders.flatMap((f) => f()).find((x) => x.label.startsWith('🏆')).label);
+  assert.ok(loader.endsWith(`(${d('2.8')})`), `the builder's loader: ${loader}`);
+  const log = await stored(page, 'log');
+  assert.deepEqual(log.map((e) => [e.texture, e.taste]), [[2, 3], [3, 3]], 'the stored ratings are plain numbers, untouched');
+});
+// The header's Sound and language buttons take a tap about 44 px wide and tall, measured the way a finger finds them
+// (from the middle outwards, as the skeleton's audit does), without pushing the name onto two lines at 360 px.
+await test('tap: the Sound and language buttons take a tap of about 44 px', { width: 360, height: 640 }, async (page) => {
+  await hub(page);
+  const sizes = await page.evaluate(() => [...document.querySelectorAll('#muteBtn, .langs button')].map((b) => {
+    const r = b.getBoundingClientRect(), cx = r.x + r.width / 2, cy = r.y + r.height / 2;
+    const reach = (dx, dy) => { let n = 0; while (n < 40 && b.contains(document.elementFromPoint(cx + dx * (n + 1), cy + dy * (n + 1)))) n++; return n; };
+    return { name: b.textContent, w: reach(-1, 0) + reach(1, 0) + 1, h: reach(0, -1) + reach(0, 1) + 1, visible: Math.round(r.height) };
+  }));
+  // ES sits between CA and EN and cannot reach sideways: it is 40 px wide, the rest about 44.
+  for (const s of sizes) assert.ok(s.w >= (s.name === 'ES' ? 40 : 42) && s.h >= 43, `${s.name} takes ${s.w}×${s.h}`);
+  assert.equal(sizes[0].visible, 38, 'the round Sound button still looks 38 px');
+  assert.ok((await page.locator('.brand').boundingBox()).height < 45, '"Heladero Loco" still fits on one line beside them');
+  await page.locator('.langs [data-lang=en]').click({ position: { x: 22, y: -4 } }); // just above the pill
+  assert.equal(await page.evaluate(() => document.documentElement.lang), 'en', 'a tap just above EN picks English');
 });
 await test('access: the rating cones, the steppers and the home screen speak; headings in order; RE-SPIN never breaks at its hyphen', { width: 360, height: 640, text: 130, setup: () => ({ tubs: tubsSeed(), log: fullSeed().log, lang: 'es' }) }, async (page) => {
   await hub(page);

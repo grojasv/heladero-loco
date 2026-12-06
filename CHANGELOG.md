@@ -2,6 +2,14 @@
 
 All notable changes to Heladero Loco. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.12.4] — 2026-12-06
+### Fixed
+- **Scores in your language:** a score reads «2,5/5» in Spanish and Catalan and «2.5/5» in English, everywhere one shows: the ranking (and its texture and taste), what works, the 🏆 mixes offered when filling a tub, the record card and the share card. The saved ratings are unchanged (plain numbers).
+- **The header's buttons are easier to tap:** Sound takes a tap of about 44 px around its 38 px circle; the language buttons take 44 px in height and about 43 px across for CA and EN (they reach into the gap and the edge), 40 px for ES (a little wider than before, as wide as the header allows without pushing «Heladero Loco» onto two lines at 360 px). The pill no longer clips, so its end buttons round their own corners.
+- **The Sound button's state for screen readers:** `aria-pressed` said «pressed» while muted on a button named «Sound»; now it is pressed while the sound is on (the fix in the skeleton's docs/KIT.md, «Upgrading from 1.3.1 to 1.3.2»).
+- The app's `shelf.blurb` in `app.json` matches the RV Labs website's.
+- Service worker cache `heladero-loco-0.12.4`.
+
 ## [0.12.3] — 2026-12-06
 ### Changed
 - **Kit 1.3.2** (from 1.3.1), installed by the kit-update workflow after this app's tests passed with it. What changed: [the skeleton's docs/KIT.md](https://github.com/grojasv/rvlabs-skeleton/blob/main/docs/KIT.md).

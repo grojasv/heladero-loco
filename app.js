@@ -2,7 +2,7 @@
 // No build step. Feature screens live in their own files and register themselves on window.HL:
 // HL.routes[name] = { render(arg), tab }, HL.acts[name] = (el, event) => …, HL.tabs.push({ … }).
 window.HL = (() => {
-  const VERSION = '0.12.3'; // keep in sync with CHANGELOG.md and CACHE in sw.js
+  const VERSION = '0.12.4'; // keep in sync with CHANGELOG.md and CACHE in sw.js
   const ID = 'heladero-loco', NAME = 'Heladero Loco'; // app.json id and name (kit/tools/app-json.mjs checks them)
   const STORE = 'heladero'; // the localStorage prefix, older than app.json: never rename it, players' data lives under it
   const LANGS = ['es', 'ca', 'en'];
@@ -337,7 +337,7 @@ window.HL = (() => {
     const b = $('muteBtn'), m = window.Sound?.muted;
     b.textContent = m ? '🔇' : '🔊';
     b.setAttribute('aria-label', t('mute'));
-    b.setAttribute('aria-pressed', m ? 'true' : 'false');
+    b.setAttribute('aria-pressed', m ? 'false' : 'true'); // the button says "Sound": pressed while the sound is on
   }
 
   // What's new (kit/news.js, data/news.json): short, for players, in the mascot's voice. The footer leads here, and this
