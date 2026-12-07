@@ -1,5 +1,16 @@
 [
   {
+    "id": 13,
+    "version": "0.13.1",
+    "date": "2026-12-07",
+    "emoji": "💬",
+    "text": {
+      "es": "Ahora mi bocadillo sale justo de mi boca, diga lo que diga. Y la primera vez hablo el idioma de tu móvil si lo sé; si no, inglés.",
+      "ca": "Ara la meva bafarada surt just de la meva boca, digui el que digui. I la primera vegada parlo l’idioma del teu mòbil si el sé; si no, anglès.",
+      "en": "My speech bubble now comes right out of my mouth, whatever I say. And the first time, I speak your phone’s language if I know it, else English."
+    }
+  },
+  {
     "id": 12,
     "version": "0.12.4",
     "date": "2026-12-06",

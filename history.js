@@ -314,7 +314,7 @@
     render() {
       const log = readLog(), rank = ranking();
       if (!log.length) {
-        view.innerHTML = `<h1 class="title">🏆 ${esc(t('ranking'))}</h1><section class="hero"><div class="mascot">${HL.mascot('mix')}</div><div class="bubble">${esc(t('noHistory'))}</div></section>`;
+        view.innerHTML = `<h1 class="title">🏆 ${esc(t('ranking'))}</h1><section class="hero"><div class="mascot">${HL.mascot('mix')}</div><div class="bubble kit-bubble" data-tail="left">${esc(t('noHistory'))}</div></section>`;
         return;
       }
       view.innerHTML = `

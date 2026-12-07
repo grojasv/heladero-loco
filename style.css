@@ -54,24 +54,14 @@ button { font: inherit; color: inherit; }
 
 /* ---------- top bar ---------- */
 .top { display: flex; align-items: center; gap: 8px; padding: calc(10px + env(safe-area-inset-top)) 0 8px; }
-.brand { font: 800 1.45rem var(--display); text-decoration: none; margin-right: auto; letter-spacing: 0.2px; }
+.brand { font: 800 clamp(16px, 15vw - 34px, 1.45rem) var(--display); white-space: nowrap; text-decoration: none; margin-right: auto; letter-spacing: 0.2px; }
+/* one line: the kit's switch is 136 px (three 44 px taps), so below 375 px the name shrinks a little to keep its line, as wide as the room left */
 .brand b { color: var(--pink-dark); }
 .mute { position: relative; flex: none; border: 2px solid var(--edge); background: var(--card); border-radius: 999px; width: 38px; height: 38px; font-size: 1.05rem; box-shadow: 2px 2px 0 var(--edge); cursor: pointer; }
-/* About 44 px to tap (0.12.4), with the header as it looks: at 360 px "Heladero Loco" has only 12 px to spare, so the
-   pill cannot grow much. The round button keeps its 38 px look and an invisible ring takes the taps around it (44 px).
-   The language buttons get an invisible band above and below (44 px tall); CA and EN reach out sideways into the gap and
-   the gutter (about 43 px wide), and ES, between them, is a little wider (40 px). The pill no longer clips (overflow would cut
-   those bands off), so the end buttons round their own corners for the active colour. */
+/* About 44 px to tap (0.12.4): the round button keeps its 38 px look and an invisible ring takes the taps around it (44 px). */
 .mute::after { content: ''; position: absolute; inset: -5px; border-radius: 999px; }
-.langs { flex: none; display: flex; border: 2px solid var(--edge); border-radius: 999px; background: var(--card); box-shadow: 2px 2px 0 var(--edge); }
-.langs button { position: relative; border: 0; background: none; padding: 7px 9px; font-weight: 800; font-size: 0.78rem; cursor: pointer; }
-.langs button::after { content: ''; position: absolute; inset: -6px 0; }
-.langs button:first-child { border-radius: 999px 0 0 999px; }
-.langs button:first-child::after { left: -7px; }
-.langs button:nth-child(2) { min-width: 40px; }
-.langs button:last-child { border-radius: 0 999px 999px 0; }
-.langs button:last-child::after { right: -8px; }
-.langs button.active { background: var(--mint); color: #2b2140; }
+/* The language switch is the kit's (kit 1.5, L.switcher): CA · ES · EN, 44 × 44 taps. This keeps its look, one joined pill. */
+.langs { --kit-langs-gap: 0; --kit-langs-on-bg: var(--mint); --kit-langs-on-ink: #2b2140; --kit-langs-shadow: 2px 2px 0 var(--edge); }
 
 /* ---------- common pieces ---------- */
 .card { background: var(--card); border: 2.5px solid var(--edge); border-radius: 18px; box-shadow: var(--pop); padding: 14px; }
@@ -97,8 +87,14 @@ button { font: inherit; color: inherit; }
 .prose code { background: var(--fridge); border-radius: 5px; padding: 0 4px; font-size: 0.88em; }
 
 /* ---------- hero ---------- */
-.hero { display: flex; align-items: center; gap: 6px; margin: 4px 0 6px; }
-.mascot { flex: 0 0 118px; border: 0; background: none; padding: 0; padding-top: var(--kit-hat-room-px, 0px); cursor: pointer; } /* a seasonal hat rises above him: kit/season.js measures the room */
+/* The bubble is the kit's (.kit-bubble, data-tail="left", kit 1.5): this sets only its look and puts its tail on his mouth. The hero is
+   a grid whose middle row runs from his mouth down to his feet (--mouth: the mouth is 115 of the viewBox's 228 above its bottom, so
+   57.5 % of his width): the bubble starts there, raised by --kit-tail-at, so the tail points at the mouth whatever the line's length,
+   and a seasonal hat's room (padding on top of him) moves neither. A longer line grows the bubble down. */
+.hero { --hl: 118px; --mouth: calc(var(--hl) * 0.575);
+  display: grid; grid-template-columns: var(--hl) minmax(0, 1fr); grid-template-rows: auto var(--mouth) auto; align-items: start;
+  column-gap: 6px; margin: 4px 0 6px; }
+.mascot { grid-row: 1 / 3; align-self: end; width: 100%; border: 0; background: none; padding: 0; padding-top: var(--kit-hat-room-px, 0px); cursor: pointer; } /* a seasonal hat rises above him: kit/season.js measures the room */
 .mascot svg { display: block; width: 100%; height: auto; }
 /* His ink outline sinks into the dark theme's backgrounds: there he wears the kit's thin warm rim (--halo is none on light). */
 .mascot, .toast-head, .intro-mascot, .reward-head, .bench-face { filter: var(--halo); }
@@ -110,9 +106,9 @@ svg.heladero > ellipse.mascot-deco { opacity: var(--floor, 0.14); } /* the floor
 .mascot.wiggle svg { animation: wiggle 0.5s ease; }
 .pose-freeze { animation: shiver 0.18s linear infinite; }
 body.talking .hl-mouth { animation: talk 0.22s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 20%; }
-.bubble { position: relative; flex: 1; background: var(--card); border: 2.5px solid var(--edge); border-radius: 18px; padding: 10px 14px; box-shadow: var(--pop); font-weight: 700; }
-.bubble::before { content: ""; position: absolute; left: -11px; top: 22px; width: 18px; height: 18px; background: var(--card); border-left: 2.5px solid var(--edge); border-bottom: 2.5px solid var(--edge); transform: rotate(45deg); }
-.bubble.pop { animation: pop 0.3s ease; }
+.bubble { grid-row: 2 / 4; margin-top: calc(-1 * var(--kit-tail-at)); --kit-tail-at: 30px; font-weight: 700;
+  --kit-bubble-edge-width: 2.5px; --kit-bubble-radius: 18px; --kit-bubble-shadow: drop-shadow(3px 4px 0 var(--edge)); /* = --pop as a filter */
+  --kit-bubble-pad-y: 10px; --kit-bubble-pad-x: 14px; }
 .counts { text-align: center; font-weight: 800; color: var(--muted); margin: 6px 0 12px; font-size: 0.9rem; }
 
 /* ---------- tubs ---------- */
@@ -187,8 +183,7 @@ body.talking .hl-mouth { animation: talk 0.22s ease-in-out infinite; transform-b
 }
 @media (max-width: 350px) {
   body { padding-inline: 10px; }
-  .brand { font-size: 1.2rem; } .mascot { flex-basis: 92px; } .tubs { gap: 12px 7px; }
-  .langs button { padding: 7px 7px; }
+  .brand { font-size: 1.2rem; } .hero { --hl: 92px; } .tubs { gap: 12px 7px; }
 }
 
 /* ---------- builder ---------- */

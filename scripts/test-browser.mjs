@@ -804,12 +804,57 @@ await test('tap: the Sound and language buttons take a tap of about 44 px', { wi
     const reach = (dx, dy) => { let n = 0; while (n < 40 && b.contains(document.elementFromPoint(cx + dx * (n + 1), cy + dy * (n + 1)))) n++; return n; };
     return { name: b.textContent, w: reach(-1, 0) + reach(1, 0) + 1, h: reach(0, -1) + reach(0, 1) + 1, visible: Math.round(r.height) };
   }));
-  // ES sits between CA and EN and cannot reach sideways: it is 40 px wide, the rest about 44.
-  for (const s of sizes) assert.ok(s.w >= (s.name === 'ES' ? 40 : 42) && s.h >= 43, `${s.name} takes ${s.w}×${s.h}`);
+  // The language switch is the kit's (1.5): CA · ES · EN, each 44 × 44 to tap.
+  assert.deepEqual(sizes.slice(1).map((s) => s.name), ['CA', 'ES', 'EN'], 'the kit\'s order');
+  for (const s of sizes) assert.ok(s.w >= 43 && s.h >= 43, `${s.name} takes ${s.w}×${s.h}`);
   assert.equal(sizes[0].visible, 38, 'the round Sound button still looks 38 px');
   assert.ok((await page.locator('.brand').boundingBox()).height < 45, '"Heladero Loco" still fits on one line beside them');
-  await page.locator('.langs [data-lang=en]').click({ position: { x: 22, y: -4 } }); // just above the pill
+  await page.locator('.langs [data-lang=en]').click({ position: { x: 22, y: -1 } }); // on the pill's edge
   assert.equal(await page.evaluate(() => document.documentElement.lang), 'en', 'a tap just above EN picks English');
+});
+// ---------- the speech bubble (kit 1.5): the kit's .kit-bubble, its tail on his mouth whatever the line's length ----------
+const ONE = '¡Vamos!', THREE = '¡Bienvenido al laboratorio! Hoy toca mezclar helados y descubrir qué sale de verdad.';
+const aim = (page) => page.evaluate(() => {
+  const b = document.querySelector('.hero .bubble'), r = b.getBoundingClientRect(), cs = getComputedStyle(b), s = getComputedStyle(b, '::before');
+  const m = document.querySelector('.hero .hl-mouth').getBoundingClientRect(), svg = document.querySelector('.hero svg').getBoundingClientRect();
+  const range = document.createRange(); range.selectNodeContents(b);
+  return { kit: b.classList.contains('kit-bubble'), side: b.dataset.tail, content: s.content, x: parseFloat(s.left) + parseFloat(cs.borderLeftWidth),
+    tail: r.top + parseFloat(s.top) + parseFloat(cs.borderTopWidth), mouth: m.top + m.height / 2, gap: r.left - svg.right,
+    lines: new Set([...range.getClientRects()].map((q) => Math.round(q.top))).size, scroll: document.documentElement.scrollWidth - innerWidth };
+});
+for (const [width, height, season, text] of [[360, 640, 'none', 100], [390, 844, 'none', 100], [360, 640, 'christmas', 100], [390, 844, 'christmas', 130], [360, 640, 'none', 130]]) {
+  await test(`bubble (kit 1.5): the tail is on his mouth, one line or three (${width}×${height}, ${season}, text ${text} %)`, { width, height, text, motion: 'reduce' }, async (page) => {
+    await hub(page, `${URL_}?season=${season}`);
+    for (const [hash, wait] of [['', '#tubs'], ['#/history', '.hero']]) {
+      if (hash) { await page.goto(`${URL_}?season=${season}${hash}`); await page.locator(wait).waitFor(); }
+      const tails = [];
+      for (const line of [ONE, THREE]) {
+        await page.evaluate((t) => { document.querySelector('.hero .bubble').textContent = t; }, line);
+        const a = await aim(page), where = `${hash || 'freezer'} «${line.slice(0, 12)}»`;
+        assert.ok(a.kit && a.side === 'left', `${where}: the kit's bubble, tail on the left`);
+        assert.equal(a.content, '""', `${where}: the tail is drawn`);
+        assert.ok(Math.abs(a.x) < 0.75, `${where}: the tail sits on the bubble's left edge (${a.x})`);
+        assert.ok(Math.abs(a.tail - a.mouth) <= 8, `${where}: the tail at ${a.tail.toFixed(1)}, his mouth at ${a.mouth.toFixed(1)}`);
+        assert.ok(a.gap >= 0, `${where}: the bubble clear of him (${a.gap.toFixed(1)}px)`);
+        assert.equal(a.scroll, 0, `${where}: nothing sideways`);
+        tails.push(a);
+      }
+      assert.equal(tails[0].lines, 1, `${hash || 'freezer'}: «${ONE}» takes one line`);
+      assert.ok(tails[1].lines >= 3, `${hash || 'freezer'}: the long line takes three or more (${tails[1].lines})`);
+      assert.ok(Math.abs(tails[0].tail - tails[1].tail) < 0.5, `${hash || 'freezer'}: the tail stays put (${tails[0].tail} → ${tails[1].tail})`);
+    }
+  });
+}
+await test('bubble (kit 1.5): a new line pops with the kit\'s pop', {}, async (page) => {
+  await hub(page);
+  await page.locator('#heroMascot').click();
+  assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('bubble')).animationName), 'kit-bubble-pop');
+});
+await test('top bar (kit 1.5): the switch, Sound and "Heladero Loco" on one line at 360 px, text at 130 %', { width: 360, height: 640, text: 130 }, async (page) => {
+  await hub(page);
+  const r = await page.evaluate(() => { const top = document.querySelector('.top'); return { over: top.scrollWidth - top.clientWidth, brand: document.querySelector('.brand').getBoundingClientRect().height, langs: document.querySelector('.langs').getBoundingClientRect().left, brandEnd: document.querySelector('.brand span').getBoundingClientRect().right }; });
+  assert.equal(r.over, 0, 'nothing pushed out of the top bar');
+  assert.ok(r.brand < 45 && r.brandEnd <= r.langs, `the name on one line, clear of the switch (${JSON.stringify(r)})`);
 });
 await test('access: the rating cones, the steppers and the home screen speak; headings in order; RE-SPIN never breaks at its hyphen', { width: 360, height: 640, text: 130, setup: () => ({ tubs: tubsSeed(), log: fullSeed().log, lang: 'es' }) }, async (page) => {
   await hub(page);

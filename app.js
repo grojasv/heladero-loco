@@ -2,7 +2,7 @@
 // No build step. Feature screens live in their own files and register themselves on window.HL:
 // HL.routes[name] = { render(arg), tab }, HL.acts[name] = (el, event) => …, HL.tabs.push({ … }).
 window.HL = (() => {
-  const VERSION = '0.13.0'; // keep in sync with CHANGELOG.md and CACHE in sw.js
+  const VERSION = '0.13.1'; // keep in sync with CHANGELOG.md and CACHE in sw.js
   const ID = 'heladero-loco', NAME = 'Heladero Loco'; // app.json id and name (kit/tools/app-json.mjs checks them)
   const STORE = 'heladero'; // the localStorage prefix, older than app.json: never rename it, players' data lives under it
   const LANGS = ['es', 'ca', 'en'];
@@ -46,7 +46,7 @@ window.HL = (() => {
   Kit.season.start();
   const settings = () => ({ ...DEFAULTS, ...store.get('settings', {}) });
 
-  // ---------- language (kit/i18n.js): the saved choice, else the phone's language, else ES ----------
+  // ---------- language (kit/i18n.js): the saved choice, else the phone's first of CA, ES or EN, else EN ----------
   const L = Kit.i18n({ langs: LANGS, store, strings: T });
   const t = L.t; // t('key') reads T; t({es,ca,en}) reads the object. {x} placeholders are filled from vars.
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -248,7 +248,7 @@ window.HL = (() => {
       <h1 class="sr-only">${esc(t('tabTubs'))}</h1>
       <section class="hero">
         <button type="button" class="mascot" id="heroMascot" data-act="mascot" aria-label="El Heladero Loco">${mascot(count('ready') ? 'cheer' : 'idle')}</button>
-        <div class="bubble" id="bubble">${esc(hello)}</div>
+        <div class="bubble kit-bubble" data-tail="left" id="bubble">${esc(hello)}</div>
       </section>
       <section class="frz">
         <div class="frz-top"><span class="frz-led" aria-hidden="true">❄ −18 °C</span><span class="counts">${esc(t('counts', { f: count('freezing'), r: count('ready'), e: count('empty') }))}</span></div>

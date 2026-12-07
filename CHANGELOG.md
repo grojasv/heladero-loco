@@ -2,6 +2,16 @@
 
 All notable changes to Heladero Loco. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.13.1] — 2026-12-07
+### Changed
+- **Kit 1.5.0** (from 1.4.0): one language switch, one first-open rule and one speech bubble for every RV Labs app ([the skeleton's docs/KIT.md, «Upgrading from 1.4.0 to 1.5.0»](https://github.com/grojasv/rvlabs-skeleton/blob/main/docs/KIT.md)).
+- **The language switch is the kit's:** `L.switcher` builds CA · ES · EN into an empty `<div class="langs kit-langs">`, each a 44 × 44 tap (ES was 40 px wide). The app's own button rules (the `::after` tap bands, the corner rules, ES's `min-width`, the narrow-screen padding) are gone; the joined pill with the mint pressed language is kept with the kit's tokens (`--kit-langs-gap: 0`, `--kit-langs-on-bg: var(--mint)`, the 2 px hard shadow).
+- **«Heladero Loco» keeps one line:** the switch is 136 px now, so below 375 px the name shrinks a little with the screen (`clamp(16px, 15vw − 34px, 1.45rem)`) instead of wrapping onto two lines; nothing changes from 375 px up.
+- **The first open follows the phone:** the first of Catalan, Spanish or English in the phone's language list, else English (a phone in another language opened in Spanish before).
+- **The speech bubble is the kit's** (`kit-bubble`, `data-tail="left"`) on the freezer and on the empty ranking: its tail is joined to the outline (no seam) and stays on the Heladero's mouth whether the line takes one line or three, with or without a seasonal hat. The hero is a grid whose middle row runs from his mouth to his feet (the mouth is 57.5 % of his width above them) and the bubble starts there, raised by `--kit-tail-at: 30px`; before, the bubble was centred beside him and its tail sat at a fixed 22 px from its top, so a long line moved it off his mouth. The app's own outline, tail and pop rules are gone; its look is kept with tokens (2.5 px outline, 18 px corners, the hard 3 × 4 px shadow, 10 × 14 px padding).
+- `scripts/validate.mjs` checks the switch and the bubble with the kit's `langProblems` and `bubbleProblems`; new browser tests: the tail on his mouth for a short and a long line (360×640 and 390×844, a Santa hat, text at 130 %, the freezer and the ranking), the kit's pop, the top bar on one line at 360 px with text at 130 %; the tap test expects 44 × 44 for CA, ES and EN.
+- Service worker cache `heladero-loco-0.13.1`.
+
 ## [0.13.0] — 2026-12-06
 ### Changed
 - **Kit 1.4.0** (from 1.3.2): the RV Labs family rules for mascots, icons and the name under the icon ([the skeleton's conventions, § 8](https://github.com/grojasv/rvlabs-skeleton/blob/main/docs/CONVENTIONS.md#8-the-mascot)).
