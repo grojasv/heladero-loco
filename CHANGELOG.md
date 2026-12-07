@@ -2,6 +2,12 @@
 
 All notable changes to Heladero Loco. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.13.4] — 2026-12-07
+### Fixed
+- The app's name in the top bar takes a tap of 44 × 44 (the kit's `kit-tap`, kit 1.6.1); nothing drawn or moved.
+- `validate.mjs`: the og:url check reads app.json `url` instead of the address written out.
+- Service worker cache `heladero-loco-0.13.4`.
+
 ## [0.13.3] — 2026-12-07
 ### Changed
 - **Kit 1.6.1** (from 1.5.1), installed by the kit-update workflow after this app's tests passed with it. What changed: [the skeleton's docs/KIT.md](https://github.com/grojasv/rvlabs-skeleton/blob/main/docs/KIT.md).
