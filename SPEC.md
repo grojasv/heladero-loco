@@ -19,7 +19,7 @@ Not nutrition or medical advice. Macros are computed from label data, never type
 | Topic | Decision |
 |---|---|
 | Audience | Guille only. Public GitHub Pages site, no accounts. All data stays on the phone. |
-| Repo | `grojasv/heladero-loco` → `https://grojasv.github.io/heladero-loco/`. Public. `raw/` stays out of git. |
+| Repo | `grojasv/heladero-loco` → `https://heladero.rvlabs.app/`. Public. `raw/` stays out of git. |
 | Languages | CA / ES / EN, choice remembered. **ES is the source.** An ingredient that Guille adds keeps the name he types. |
 | Mascot | **El Heladero Loco:** a vanilla-and-mint soft-serve swirl in a cone, with lab goggles and a pink tasting spoon (since 0.12.0; before it, a mad scientist in a lab coat holding a cone). SVG with poses (idle, mix, freeze, cheer). Tone from the Gemini chat: "¡Maestro del frío!", "¡Al laboratorio!". |
 | Tubs | **7 by default**, editable in settings. |

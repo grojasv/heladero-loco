@@ -1,5 +1,5 @@
 // The app on emulated phones (Google Chrome through playwright-core): node scripts/test-phone.mjs (part of npm test)
-//   node scripts/test-phone.mjs [--live https://grojasv.github.io/heladero-loco/]   the smoke check against the live site
+//   node scripts/test-phone.mjs [--live https://heladero.rvlabs.app/]   the smoke check against the live site
 // As close to a phone as a desktop Chrome gets: an iPhone (Safari iOS user agent, 390×844 and 375×667, touch, DPR 3) and an
 // Android (Chrome Android user agent, 412×915, and the smallest supported screen, 360×640, touch), with the notch and home bar
 // as safe-area insets. Covers:

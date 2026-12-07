@@ -2,6 +2,11 @@
 
 All notable changes to Heladero Loco. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/). New feature = minor, fix or content tweak = patch.
 
+## [0.13.2] — 2026-12-07
+### Changed
+- New address: https://heladero.rvlabs.app/ (the old one redirects; data saved at the old address stays there). Kit 1.5.1.
+- Service worker cache `heladero-loco-0.13.2`.
+
 ## [0.13.1] — 2026-12-07
 ### Changed
 - **Kit 1.5.0** (from 1.4.0): one language switch, one first-open rule and one speech bubble for every RV Labs app ([the skeleton's docs/KIT.md, «Upgrading from 1.4.0 to 1.5.0»](https://github.com/grojasv/rvlabs-skeleton/blob/main/docs/KIT.md)).

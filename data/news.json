@@ -1,5 +1,16 @@
 [
   {
+    "id": 14,
+    "version": "0.13.2",
+    "date": "2026-12-07",
+    "emoji": "🏠",
+    "text": {
+      "es": "¡Me he mudado de laboratorio! Mi nueva dirección es heladero.rvlabs.app. Instálame otra vez desde allí.",
+      "ca": "M’he mudat de laboratori! La meva nova adreça és heladero.rvlabs.app. Instal·la’m un altre cop des d’allà.",
+      "en": "I moved labs! My new address is heladero.rvlabs.app. Install me again from there."
+    }
+  },
+  {
     "id": 13,
     "version": "0.13.1",
     "date": "2026-12-07",

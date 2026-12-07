@@ -670,7 +670,7 @@ await test('share: the card is a PNG of 1080×1350, not blank, with him, the nam
   assert.ok(r.mascot > 0.15, `he is drawn (${Math.round(r.mascot * 100)} % of his box)`);
   assert.deepEqual(r.cut, [], 'nothing cut');
   for (const w of ['4,5/5', 'Textura 4 · Sabor 5', 'Bebida', '250 ml', 'Por tarrina:', 'kcal', 'RE-SPIN']) assert.ok(r.words.includes(w), `«${w}» is on it: ${r.words}`);
-  assert.match(r.text, /4,5\/5[\s\S]*Hazte la tuya en Heladero Loco: https:\/\/grojasv\.github\.io\/heladero-loco\/$/);
+  assert.match(r.text, /4,5\/5[\s\S]*Hazte la tuya en Heladero Loco: https:\/\/heladero\.rvlabs\.app\/$/);
   assert.equal(r.name, 'heladero-loco-share.png');
   const f = await readCard(page, { mix: MIX, state: 'frozen' });
   assert.ok(/\d+ g/.test(f.words) && f.words.includes('de proteína por tarrina') && f.words.includes('En el congelador'), `a tub not tasted yet shows its protein: ${f.words}`);
@@ -702,7 +702,7 @@ await test('share: with no navigator.share (GitHub\'s Linux Chrome) Save downloa
   await page.locator('.kit-sh-msg:not([hidden])').waitFor();
   const copied = await page.evaluate(() => window.__copied);
   assert.equal(copied.length, 1);
-  assert.match(copied[0], /of protein per tub[\s\S]*Per tub: \d+\skcal[\s\S]*Make your own on Heladero Loco: https:\/\/grojasv\.github\.io\/heladero-loco\/$/);
+  assert.match(copied[0], /of protein per tub[\s\S]*Per tub: \d+\skcal[\s\S]*Make your own on Heladero Loco: https:\/\/heladero\.rvlabs\.app\/$/);
   // After a rating, the history opens on that tub with its Share button.
   await page.keyboard.press('Escape');
   await page.locator('dialog.kit-sheet').waitFor({ state: 'detached' });

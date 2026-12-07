@@ -6,7 +6,7 @@
 <p align="center">Build protein ice cream tubs for the Ninja CREAMi, count the macros, rate the mix.</p>
 
 <p align="center">
-  <a href="https://grojasv.github.io/heladero-loco/"><b>▶ Play</b></a>
+  <a href="https://heladero.rvlabs.app/"><b>▶ Play</b></a>
   &nbsp;·&nbsp; ES · CA · EN
   &nbsp;·&nbsp; installs on your phone
 </p>

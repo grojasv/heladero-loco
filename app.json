@@ -20,7 +20,8 @@
     "icon": "#6bc4a7",
     "ink": "#2b2140"
   },
-  "url": "https://grojasv.github.io/heladero-loco/",
+  "subdomain": "heladero",
+  "url": "https://heladero.rvlabs.app/",
   "repo": "https://github.com/grojasv/heladero-loco",
   "prefix": "heladero",
   "birthday": "11-12",

@@ -1,6 +1,6 @@
 # Heladero Loco: project rules
 
-Phone-first app to build protein ice cream tubs for the Ninja CREAMi NC302EU: ingredients → macros → freezer → machine → rating. El Heladero Loco, a soft-serve swirl with lab goggles and a tasting spoon, is the mascot, with voice and soft sounds. Plain HTML/CSS/JS, no build step, GitHub Pages under `/heladero-loco/` (relative paths only). The plan, decisions and data schemas are in `SPEC.md`. Structure borrowed from `grojasv/gym-coach`.
+Phone-first app to build protein ice cream tubs for the Ninja CREAMi NC302EU: ingredients → macros → freezer → machine → rating. El Heladero Loco, a soft-serve swirl with lab goggles and a tasting spoon, is the mascot, with voice and soft sounds. Plain HTML/CSS/JS, no build step, served by GitHub Pages from the root of its own subdomain, https://heladero.rvlabs.app/ (`app.json` `subdomain`, `CNAME`; relative paths only still holds). The plan, decisions and data schemas are in `SPEC.md`. Structure borrowed from `grojasv/gym-coach`.
 
 ## The RV Labs kit (read first)
 - `kit/` is the **RV Labs kit**, a vendored copy from the skeleton (github.com/grojasv/rvlabs-skeleton, `docs/KIT.md` there). **Never edit anything in `kit/`**: `node kit/tools/check.mjs` (in `npm test` and CI) fails on any change. A kit fix is made in the skeleton, released, then synced here with `node scripts/sync.mjs ../heladero-loco` from the skeleton; then add any new kit file to `SHELL` in `sw.js` and release.
